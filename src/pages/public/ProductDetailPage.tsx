@@ -207,9 +207,6 @@ export const ProductDetailPage: React.FC = () => {
                   {formatCurrency(product.compare_at_price_cents!)}
                 </span>
               )}
-              <span className="text-xs font-semibold text-slate-500 ml-auto">
-                {isFrench ? 'Taxes & livraison calculées à la confirmation' : 'Taxes & shipping confirmed on order'}
-              </span>
             </div>
 
             {/* Variants Selector */}
