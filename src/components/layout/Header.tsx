@@ -117,11 +117,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
             
             {/* Logo */}
             <div className="flex items-center space-x-6">
-              <Link to="/" className="flex shrink-0 items-center space-x-2 sm:space-x-3 group">
+              <Link to="/" className="flex shrink-0 items-center space-x-1.5 sm:space-x-3 group">
                 <img
                   src="/acote.png"
                   alt="A Côté Logo"
-                  className="w-10 h-10 sm:w-14 sm:h-14 object-contain rounded-xl shadow-md animate-pulse-zoom"
+                  className="w-9 h-9 sm:w-14 sm:h-14 object-contain rounded-xl shadow-md animate-pulse-zoom"
                 />
                 <div>
                   <span className="whitespace-nowrap text-lg sm:text-2xl leading-tight font-black tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors">
@@ -145,26 +145,28 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
             </div>
 
             {/* Right Action Icons & Controls */}
-            <div className="flex items-center space-x-1 sm:space-x-3">
+            <div className="flex items-center space-x-0.5 sm:space-x-3">
               
               {/* Language Switcher Button (EN / FR) */}
               <button
                 onClick={toggleLanguage}
-                className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-700 transition"
+                className="flex h-8 w-8 sm:h-auto sm:w-auto items-center justify-center sm:space-x-1.5 px-0 sm:px-3 py-1.5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 transition"
                 title={currentLang === 'fr' ? 'Passer en anglais' : 'Switch to French'}
+                aria-label={currentLang === 'fr' ? 'Passer en anglais' : 'Switch to French'}
               >
-                <Globe className="w-3.5 h-3.5 text-slate-500" />
+                <Globe className="hidden sm:block w-3.5 h-3.5 text-slate-500" />
                 <span>{currentLang}</span>
               </button>
 
               {!isAppInstalled && (
                 <button
                   onClick={() => { void handleInstallClick(); }}
-                  className="hidden md:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-orange-600 text-white hover:bg-orange-700 text-xs font-semibold transition"
+                  className="inline-flex h-8 w-8 sm:h-auto sm:w-auto items-center justify-center sm:space-x-1.5 px-0 sm:px-3 py-1.5 rounded-full bg-orange-600 text-white hover:bg-orange-700 text-[10px] sm:text-xs font-semibold transition"
                   aria-label={t('nav.install')}
+                  title={t('nav.install')}
                 >
                   <Download className="w-4 h-4" />
-                  <span>{t('nav.install')}</span>
+                  <span className="hidden sm:inline">{t('nav.install')}</span>
                 </button>
               )}
 
@@ -227,28 +229,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
               </span>
             </Link>
 
-            {!isAppInstalled && (
-              <button
-                onClick={() => {
-                  void handleInstallClick();
-                  setIsMobileMenuOpen(false);
-                }}
-                className="flex w-full items-center space-x-2 px-3 py-2 text-base font-semibold text-orange-700 hover:bg-orange-50 rounded-lg"
-              >
-                <Download className="w-4 h-4" />
-                <span>{t('nav.install_app')}</span>
-              </button>
-            )}
-
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <button
-                onClick={toggleLanguage}
-                className="flex items-center space-x-2 text-sm font-semibold text-slate-700 px-3 py-2"
-              >
-                <Globe className="w-4 h-4 text-slate-500" />
-                <span>{currentLang === 'fr' ? 'Langue: Français' : 'Language: English'}</span>
-              </button>
-
+            <div className="pt-2 border-t border-slate-100 flex justify-end">
               <Link
                 to="/admin/login"
                 onClick={() => setIsMobileMenuOpen(false)}
