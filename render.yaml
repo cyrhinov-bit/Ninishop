@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: ninishop
+    name: acote
     runtime: static
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
