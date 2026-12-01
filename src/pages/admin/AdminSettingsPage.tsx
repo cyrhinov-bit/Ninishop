@@ -1,0 +1,261 @@
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { 
+  MessageCircle, 
+  Store, 
+  Sliders, 
+  Save, 
+  Check, 
+  Lock
+} from 'lucide-react';
+import { AdminLayout } from '../../components/admin/AdminLayout';
+import { storeSettingsService, StoreSettings, DEFAULT_STORE_SETTINGS } from '../../services/storeSettingsService';
+import { cleanPhoneNumber } from '../../utils/currency';
+import { getErrorMessage } from '../../utils/errors';
+
+export const AdminSettingsPage: React.FC = () => {
+  const { i18n } = useTranslation();
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const isFrench = i18n.language.startsWith('fr');
+
+  useEffect(() => {
+    storeSettingsService.getSettings().then(setSettings);
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    const cleanNum = cleanPhoneNumber(settings.whatsappNumber);
+    if (cleanNum.length < 10) {
+      setErrorMessage(
+        isFrench
+          ? 'Le numéro WhatsApp de destination doit comporter au moins 10 chiffres (indicatif international inclus, ex. 15551234567).'
+          : 'Destination WhatsApp number must have at least 10 digits (including country code, e.g. 15551234567).'
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await storeSettingsService.updateSettings(settings);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 2500);
+    } catch (err) {
+      setErrorMessage(
+        getErrorMessage(
+          err,
+          isFrench ? 'Impossible d’enregistrer les paramètres.' : 'Unable to save the settings.'
+        )
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const previewClean = cleanPhoneNumber(settings.whatsappNumber);
+
+  return (
+    <AdminLayout
+      title={isFrench ? 'Paramètres de la Boutique' : 'Store Settings'}
+      subtitle={isFrench ? 'Configurez le numéro WhatsApp récepteur et les options globales' : 'Configure destination WhatsApp number, store defaults, and hero speed'}
+    >
+      {errorMessage && (
+        <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+          {errorMessage}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="max-w-4xl space-y-8">
+        
+        {/* Section 1: WhatsApp Commerce Settings (CORE FEATURE) */}
+        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
+            <MessageCircle className="w-5 h-5 text-emerald-600" />
+            <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+              {isFrench ? '1. Configuration Commandes WhatsApp' : '1. WhatsApp Commerce Configuration'}
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Admin Destination WhatsApp Number *
+              </label>
+              <input
+                type="text"
+                required
+                value={settings.whatsappNumber}
+                onChange={(e) => setSettings((s) => ({ ...s, whatsappNumber: e.target.value }))}
+                placeholder="15551234567"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+              />
+              <span className="text-[10px] text-slate-400 mt-1 block">
+                Normalized URL destination: <code className="text-emerald-600 font-bold">https://wa.me/{previewClean}</code>
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Country Code
+              </label>
+              <input
+                type="text"
+                value={settings.whatsappCountryCode}
+                onChange={(e) => setSettings((s) => ({ ...s, whatsappCountryCode: e.target.value }))}
+                placeholder="+1"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Bilingual Intro Text */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Default Intro Text (English)
+              </label>
+              <input
+                type="text"
+                value={settings.whatsappIntroEn}
+                onChange={(e) => setSettings((s) => ({ ...s, whatsappIntroEn: e.target.value }))}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Texte d'introduction (Français)
+              </label>
+              <input
+                type="text"
+                value={settings.whatsappIntroFr}
+                onChange={(e) => setSettings((s) => ({ ...s, whatsappIntroFr: e.target.value }))}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium"
+              />
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <label className="flex items-center space-x-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.enableWhatsappOrders}
+                onChange={(e) => setSettings((s) => ({ ...s, enableWhatsappOrders: e.target.checked }))}
+                className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+              />
+              <span className="text-xs font-bold text-slate-800">
+                {isFrench ? 'Autoriser les commandes WhatsApp' : 'Enable WhatsApp checkout on store'}
+              </span>
+            </label>
+          </div>
+        </div>
+
+        {/* Section 2: General Store & Currency */}
+        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
+            <Store className="w-5 h-5 text-orange-600" />
+            <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+              {isFrench ? '2. Identité de la Boutique & Devise' : '2. Store Identity & Currency'}
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Store Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={settings.storeName}
+                onChange={(e) => setSettings((s) => ({ ...s, storeName: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                <span>Base Currency (Fixed)</span>
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+              </label>
+              <input
+                type="text"
+                disabled
+                value="USD ($) - United States Dollar"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-sm font-mono font-bold text-slate-500 cursor-not-allowed"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 3: Hero Carousel Display Preferences */}
+        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
+            <Sliders className="w-5 h-5 text-amber-600" />
+            <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+              {isFrench ? '3. Paramètres du Carrousel Vedette' : '3. Hero Carousel Parameters'}
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Autoplay Interval (milliseconds)
+              </label>
+              <input
+                type="number"
+                min="2000"
+                step="500"
+                value={settings.carouselIntervalMs}
+                onChange={(e) => setSettings((s) => ({ ...s, carouselIntervalMs: parseInt(e.target.value || '5000', 10) }))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900"
+              />
+              <span className="text-[10px] text-slate-400 mt-1 block">Default: 5000ms (5 seconds)</span>
+            </div>
+
+            <div className="flex items-center pt-6">
+              <label className="flex items-center space-x-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.carouselAutoplay}
+                  onChange={(e) => setSettings((s) => ({ ...s, carouselAutoplay: e.target.checked }))}
+                  className="w-4 h-4 rounded text-orange-600 focus:ring-orange-500"
+                />
+                <span className="text-xs font-bold text-slate-800">
+                  {isFrench ? 'Activer le défilement automatique' : 'Enable auto-scrolling on public store'}
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Save CTA */}
+        <div className="flex items-center justify-end pt-4">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center space-x-2 px-8 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-md transition"
+          >
+            {saveSuccess ? (
+              <>
+                <Check className="w-4 h-4 text-white" />
+                <span>Saved successfully!</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'Saving...' : 'Save All Settings'}</span>
+              </>
+            )}
+          </button>
+        </div>
+
+      </form>
+    </AdminLayout>
+  );
+};

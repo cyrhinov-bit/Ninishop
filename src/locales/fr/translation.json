@@ -1,0 +1,82 @@
+{
+  "nav": {
+    "categories": "Catégories",
+    "search": "Recherche",
+    "cart": "Panier",
+    "all_products": "Tous les produits",
+    "admin": "Administration",
+    "language": "Langue"
+  },
+  "common": {
+    "currency": "$",
+    "usd": "USD",
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "back": "Retour",
+    "order_now": "Commander via WhatsApp",
+    "shop_now": "Acheter maintenant",
+    "discover": "Découvrir",
+    "view_product": "Voir le produit",
+    "in_stock": "En stock",
+    "out_of_stock": "Rupture de stock",
+    "low_stock": "Stock faible",
+    "quantity": "Quantité",
+    "subtotal": "Sous-total",
+    "total": "Total estimé",
+    "shipping": "Livraison",
+    "to_be_confirmed": "À confirmer",
+    "free_shipping": "Livraison gratuite"
+  },
+  "hero": {
+    "default_title": "Bienvenue chez NiniShop",
+    "default_subtitle": "Découvrez des collections mode et lifestyle exclusives",
+    "default_cta": "Explorer la collection"
+  },
+  "cart": {
+    "title": "Votre Panier",
+    "empty": "Votre panier est vide",
+    "empty_cta": "Découvrir nos articles",
+    "items_count": "{{count}} article",
+    "items_count_plural": "{{count}} articles",
+    "checkout_btn": "Commander via WhatsApp",
+    "remove": "Retirer"
+  },
+  "checkout": {
+    "title": "Finaliser votre commande",
+    "subtitle": "Aucun paiement en ligne requis. Votre commande sera finalisée directement sur WhatsApp.",
+    "first_name": "Prénom",
+    "last_name": "Nom",
+    "phone": "Numéro de téléphone (WhatsApp)",
+    "email": "Adresse email (facultatif)",
+    "address_line1": "Adresse de livraison",
+    "address_line2": "Appartement, suite (facultatif)",
+    "city": "Ville",
+    "state": "État",
+    "zip_code": "Code postal (ZIP)",
+    "notes": "Instructions particulières (facultatif)",
+    "submit": "Valider la commande et ouvrir WhatsApp",
+    "submitting": "Enregistrement en cours...",
+    "success_title": "Commande enregistrée !",
+    "success_desc": "La commande #{{orderNumber}} est bien enregistrée. Veuillez envoyer le message prérempli dans WhatsApp pour confirmer.",
+    "copy_message": "Copier le message",
+    "open_whatsapp": "Ouvrir WhatsApp",
+    "open_web": "Ouvrir WhatsApp Web"
+  },
+  "admin": {
+    "dashboard": "Tableau de bord",
+    "orders": "Commandes",
+    "products": "Articles & Produits",
+    "categories": "Catégories",
+    "slides": "Images vedettes / Bannières",
+    "images": "Médiathèque",
+    "customers": "Clients",
+    "promotions": "Promotions",
+    "analytics": "Statistiques",
+    "settings": "Paramètres",
+    "logout": "Déconnexion"
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: ninishop
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_STORE_NAME
+        sync: false
+      - key: VITE_DEFAULT_WHATSAPP_NUMBER
+        sync: false
+      - key: VITE_DEFAULT_CURRENCY
+        sync: false

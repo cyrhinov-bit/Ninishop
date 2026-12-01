@@ -1,0 +1,82 @@
+{
+  "nav": {
+    "categories": "Categories",
+    "search": "Search",
+    "cart": "Cart",
+    "all_products": "All Products",
+    "admin": "Admin",
+    "language": "Language"
+  },
+  "common": {
+    "currency": "$",
+    "usd": "USD",
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back",
+    "order_now": "Order via WhatsApp",
+    "shop_now": "Shop Now",
+    "discover": "Discover",
+    "view_product": "View Details",
+    "in_stock": "In Stock",
+    "out_of_stock": "Out of Stock",
+    "low_stock": "Low Stock",
+    "quantity": "Quantity",
+    "subtotal": "Subtotal",
+    "total": "Estimated Total",
+    "shipping": "Shipping",
+    "to_be_confirmed": "To be confirmed",
+    "free_shipping": "Free Shipping"
+  },
+  "hero": {
+    "default_title": "Welcome to NiniShop",
+    "default_subtitle": "Discover quality fashion & lifestyle curated for you",
+    "default_cta": "Shop Collection"
+  },
+  "cart": {
+    "title": "Your Cart",
+    "empty": "Your cart is empty",
+    "empty_cta": "Explore our products",
+    "items_count": "{{count}} item",
+    "items_count_plural": "{{count}} items",
+    "checkout_btn": "Proceed to WhatsApp Order",
+    "remove": "Remove"
+  },
+  "checkout": {
+    "title": "Complete Your Order",
+    "subtitle": "No online payment required. Your order will be confirmed directly on WhatsApp.",
+    "first_name": "First Name",
+    "last_name": "Last Name",
+    "phone": "Phone Number (WhatsApp)",
+    "email": "Email Address (optional)",
+    "address_line1": "Street Address",
+    "address_line2": "Apt, Suite, Unit (optional)",
+    "city": "City",
+    "state": "State",
+    "zip_code": "ZIP Code",
+    "notes": "Special instructions (optional)",
+    "submit": "Submit Order & Open WhatsApp",
+    "submitting": "Processing order...",
+    "success_title": "Order Registered!",
+    "success_desc": "Order #{{orderNumber}} has been recorded in our system. Please send the pre-filled message in WhatsApp to confirm.",
+    "copy_message": "Copy Message Text",
+    "open_whatsapp": "Open WhatsApp",
+    "open_web": "Open WhatsApp Web"
+  },
+  "admin": {
+    "dashboard": "Dashboard",
+    "orders": "Orders",
+    "products": "Products",
+    "categories": "Categories",
+    "slides": "Featured Banners",
+    "images": "Media Library",
+    "customers": "Customers",
+    "promotions": "Promotions",
+    "analytics": "Analytics",
+    "settings": "Settings",
+    "logout": "Logout"
+  }
+}
