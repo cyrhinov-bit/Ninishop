@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import React, { useLayoutEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { AdminGuard } from './components/admin/AdminGuard';
@@ -39,7 +39,14 @@ import { AdminPromotionsPage } from './pages/admin/AdminPromotionsPage';
 // App Layout that hides public header/footer on admin routes
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
+  const navigationType = useNavigationType();
   const isAdmin = location.pathname.startsWith('/admin') && location.pathname !== '/admin/login';
+
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP' && !location.hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [location.key, location.hash, navigationType]);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-orange-600 selection:text-white">
