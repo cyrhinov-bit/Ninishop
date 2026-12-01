@@ -17,6 +17,12 @@ import { orderService } from '../../services/orderService';
 import { whatsappService } from '../../services/whatsappService';
 import { promotionService } from '../../services/promotionService';
 import { formatCurrency, cleanPhoneNumber } from '../../utils/currency';
+import {
+  clearSavedCustomerProfile,
+  readSavedCustomerProfile,
+  saveCustomerProfile,
+  SavedCustomerProfile,
+} from '../../utils/customerProfile';
 import { CustomerInfo, Order } from '../../types/order';
 
 const US_STATES = [
@@ -27,6 +33,20 @@ const US_STATES = [
   'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'DC'
 ];
 
+const EMPTY_CUSTOMER_INFO: CustomerInfo = {
+  firstName: '',
+  lastName: '',
+  phone: '',
+  email: '',
+  addressLine1: '',
+  addressLine2: '',
+  city: '',
+  state: 'CA',
+  zipCode: '',
+  country: 'United States',
+  notes: '',
+};
+
 export const CheckoutPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -34,19 +54,17 @@ export const CheckoutPage: React.FC = () => {
 
   const isFrench = i18n.language.startsWith('fr');
 
-  const [customer, setCustomer] = useState<CustomerInfo>({
-    firstName: '',
-    lastName: '',
-    phone: '',
-    email: '',
-    addressLine1: '',
-    addressLine2: '',
-    city: '',
-    state: 'CA',
-    zipCode: '',
-    country: 'United States',
-    notes: '',
-  });
+  const [initialProfileResult] = useState(readSavedCustomerProfile);
+  const [savedCustomerProfile, setSavedCustomerProfile] = useState<SavedCustomerProfile | null>(
+    initialProfileResult.profile
+  );
+  const [customer, setCustomer] = useState<CustomerInfo>(() => ({
+    ...EMPTY_CUSTOMER_INFO,
+    ...initialProfileResult.profile,
+  }));
+  const [profileStorageError, setProfileStorageError] = useState<
+    'load' | 'save' | 'clear' | null
+  >(initialProfileResult.hasError ? 'load' : null);
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -118,6 +136,14 @@ export const CheckoutPage: React.FC = () => {
       setWhatsappMessage(msg);
       setCreatedOrder(order);
 
+      try {
+        setSavedCustomerProfile(saveCustomerProfile(customer));
+        setProfileStorageError(null);
+      } catch (storageError) {
+        console.error('Unable to save customer profile locally.', storageError);
+        setProfileStorageError('save');
+      }
+
       // 3. Clear shopping cart
       clearCart();
 
@@ -158,6 +184,17 @@ export const CheckoutPage: React.FC = () => {
     setTimeout(() => setCopiedSuccess(false), 2500);
   };
 
+  const handleClearSavedProfile = () => {
+    try {
+      clearSavedCustomerProfile();
+      setSavedCustomerProfile(null);
+      setProfileStorageError(null);
+    } catch (storageError) {
+      console.error('Unable to clear saved customer profile.', storageError);
+      setProfileStorageError('clear');
+    }
+  };
+
   // SUCCESS SCREEN: When order is recorded and ready for WhatsApp sending
   if (createdOrder) {
     const waUrl = whatsappService.buildWhatsAppUrl(
@@ -184,6 +221,13 @@ export const CheckoutPage: React.FC = () => {
             <p className="text-sm text-slate-600 max-w-lg mx-auto">
               {t('checkout.success_desc', { orderNumber: createdOrder.order_number })}
             </p>
+            {profileStorageError === 'save' && (
+              <p className="text-xs text-amber-700" role="status">
+                {isFrench
+                  ? 'Votre commande est enregistrée, mais les coordonnées n’ont pas pu être mémorisées sur cet appareil.'
+                  : 'Your order is recorded, but your details could not be saved on this device.'}
+              </p>
+            )}
             <div className="inline-block px-4 py-1.5 rounded-full bg-slate-900 text-white font-mono text-xs font-bold shadow-sm">
               {createdOrder.order_number}
             </div>
@@ -307,13 +351,41 @@ export const CheckoutPage: React.FC = () => {
               </div>
             )}
 
+            {profileStorageError && profileStorageError !== 'save' && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold" role="status">
+                {profileStorageError === 'load'
+                  ? isFrench
+                    ? 'Les coordonnées mémorisées n’ont pas pu être lues. Vous pouvez continuer la commande.'
+                    : 'Saved details could not be read. You can continue with your order.'
+                  : isFrench
+                    ? 'Impossible d’effacer les coordonnées mémorisées sur cet appareil.'
+                    : 'Unable to clear the saved details from this device.'}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-6">
               
               {/* Customer Contact */}
               <div className="space-y-4">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
-                  {isFrench ? '1. Coordonnées' : '1. Contact Information'}
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
+                    {isFrench ? '1. Coordonnées' : '1. Contact Information'}
+                  </h3>
+                  {savedCustomerProfile && (
+                    <button
+                      type="button"
+                      onClick={handleClearSavedProfile}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-rose-600"
+                    >
+                      {isFrench ? 'Effacer les coordonnées mémorisées' : 'Forget saved details'}
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">
+                  {isFrench
+                    ? 'Après la commande, ces informations seront mémorisées dans ce navigateur pour vos prochains achats. Vous pouvez les effacer à tout moment.'
+                    : 'After your order, these details will be saved in this browser for future purchases. You can clear them at any time.'}
+                </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
