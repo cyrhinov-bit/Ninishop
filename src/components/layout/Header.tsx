@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ShoppingBag, 
-  Search, 
   Globe, 
   Menu, 
   X, 
@@ -30,8 +29,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const { totalItemsCount } = useCart();
   const { settings } = useStoreSettings();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
   const [isAppInstalled, setIsAppInstalled] = useState(false);
   const [installMessage, setInstallMessage] = useState('');
@@ -88,14 +85,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const toggleLanguage = () => {
     const nextLang = currentLang === 'fr' ? 'en' : 'fr';
     i18n.changeLanguage(nextLang);
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-      setIsSearchOpen(false);
-    }
   };
 
   return (
@@ -158,38 +147,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
             {/* Right Action Icons & Controls */}
             <div className="flex items-center space-x-1 sm:space-x-3">
               
-              {/* Search Toggle / Desktop Search Bar */}
-              <div className="relative">
-                {isSearchOpen ? (
-                  <form onSubmit={handleSearchSubmit} className="flex items-center">
-                    <input
-                      type="text"
-                      autoFocus
-                      placeholder={currentLang === 'fr' ? 'Rechercher un produit...' : 'Search products...'}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-48 sm:w-64 pl-9 pr-8 py-1.5 text-sm rounded-full border border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200 bg-white"
-                    />
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
-                    <button
-                      type="button"
-                      onClick={() => setIsSearchOpen(false)}
-                      className="absolute right-2.5 text-slate-400 hover:text-slate-600"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    onClick={() => setIsSearchOpen(true)}
-                    className="p-1.5 sm:p-2 text-slate-600 hover:text-orange-600 hover:bg-slate-100 rounded-full transition"
-                    title={t('nav.search')}
-                  >
-                    <Search className="w-5 h-5" />
-                  </button>
-                )}
-              </div>
-
               {/* Language Switcher Button (EN / FR) */}
               <button
                 onClick={toggleLanguage}

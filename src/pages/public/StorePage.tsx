@@ -7,13 +7,13 @@ import { useProducts } from '../../hooks/useProducts';
 import { useCategories } from '../../hooks/useCategories';
 import { useHeroSlides } from '../../hooks/useHeroSlides';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
-import { cleanPhoneNumber } from '../../utils/currency';
 import { productToHeroSlide } from '../../utils/productSlide';
-import { Sparkles, MessageCircle, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 export const StorePage: React.FC = () => {
   const { i18n } = useTranslation();
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | undefined>(undefined);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const { products, loading: productsLoading } = useProducts(true);
   const { categories, loading: categoriesLoading } = useCategories(true);
@@ -75,36 +75,7 @@ export const StorePage: React.FC = () => {
           )}
         </section>
 
-        {/* 3. Promotional Highlight Banner */}
-        <section className="my-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100 border border-orange-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
-                {isFrench ? 'Commandez directement sur WhatsApp' : 'Seamless WhatsApp Ordering'}
-              </h4>
-              <p className="text-xs text-slate-600 mt-0.5">
-                {isFrench
-                  ? 'Ajoutez vos articles au panier et finalisez en 1 clic sans carte bancaire.'
-                  : 'Add items to cart and check out instantly on WhatsApp with zero credit card friction.'}
-              </p>
-            </div>
-          </div>
-
-          <a
-            href={`https://wa.me/${cleanPhoneNumber(settings.whatsappNumber)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold border border-slate-200 shadow-sm transition"
-          >
-            <MessageCircle className="w-4 h-4 text-emerald-600" />
-            <span>{isFrench ? 'Échanger avec nous' : 'Chat with Us'}</span>
-          </a>
-        </section>
-
-        {/* 4. Product Catalog (Direct Main Content) */}
+        {/* Product Catalog */}
         <section>
           {productsLoading ? (
             <div className="py-20 text-center flex flex-col items-center justify-center space-y-3">
@@ -117,6 +88,8 @@ export const StorePage: React.FC = () => {
             <ProductGrid
               products={products}
               selectedCategorySlug={selectedCategorySlug}
+              searchFilter={searchQuery}
+              onSearchChange={setSearchQuery}
             />
           )}
         </section>

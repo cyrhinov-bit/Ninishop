@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, PackageX } from 'lucide-react';
+import { ArrowUpDown, PackageX, Search } from 'lucide-react';
 import { Product } from '../../types/product';
 import { ProductCard } from './ProductCard';
 
@@ -8,6 +8,7 @@ interface ProductGridProps {
   products: Product[];
   selectedCategorySlug?: string;
   searchFilter?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'newest';
@@ -16,6 +17,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
   products,
   selectedCategorySlug,
   searchFilter = '',
+  onSearchChange,
 }) => {
   const { i18n } = useTranslation();
   const [sortBy, setSortBy] = useState<SortOption>('featured');
@@ -72,7 +74,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
     <div id="catalog-section" className="py-6 scroll-mt-24">
       
       {/* Control Bar: Items Count & Sorting */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-6 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             {isFrench ? 'Catalogue des Produits' : 'Curated Catalog'}
@@ -82,7 +84,22 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          {onSearchChange && (
+            <label className="relative block sm:w-64">
+              <span className="sr-only">
+                {isFrench ? 'Rechercher des produits' : 'Search products'}
+              </span>
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchFilter}
+                onChange={(event) => onSearchChange(event.target.value)}
+                placeholder={isFrench ? 'Rechercher un produit...' : 'Search products...'}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm shadow-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+              />
+            </label>
+          )}
           <div className="flex items-center space-x-2 bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm">
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
             <span>{isFrench ? 'Trier par :' : 'Sort by:'}</span>
