@@ -128,17 +128,17 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
             
             {/* Logo */}
             <div className="flex items-center space-x-6">
-              <Link to="/" className="flex items-center space-x-3 group">
+              <Link to="/" className="flex shrink-0 items-center space-x-2 sm:space-x-3 group">
                 <img
                   src="/acote.png"
                   alt="A Côté Logo"
-                  className="w-14 h-14 object-contain rounded-xl shadow-md animate-pulse-zoom"
+                  className="w-10 h-10 sm:w-14 sm:h-14 object-contain rounded-xl shadow-md animate-pulse-zoom"
                 />
                 <div>
-                  <span className="text-2xl font-black tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors">
+                  <span className="whitespace-nowrap text-lg sm:text-2xl leading-tight font-black tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors">
                     A Côté
                   </span>
-                  <span className="block text-[10px] font-medium text-orange-500 italic tracking-wide -mt-0.5">
+                  <span className="block whitespace-nowrap text-[10px] font-medium text-orange-500 italic tracking-wide -mt-0.5">
                     No Need To Go Far
                   </span>
                 </div>
@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
             </div>
 
             {/* Right Action Icons & Controls */}
-            <div className="flex items-center space-x-2 sm:space-x-3">
+            <div className="flex items-center space-x-1 sm:space-x-3">
               
               {/* Search Toggle / Desktop Search Bar */}
               <div className="relative">
@@ -182,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
                 ) : (
                   <button
                     onClick={() => setIsSearchOpen(true)}
-                    className="p-2 text-slate-600 hover:text-orange-600 hover:bg-slate-100 rounded-full transition"
+                    className="p-1.5 sm:p-2 text-slate-600 hover:text-orange-600 hover:bg-slate-100 rounded-full transition"
                     title={t('nav.search')}
                   >
                     <Search className="w-5 h-5" />
@@ -193,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
               {/* Language Switcher Button (EN / FR) */}
               <button
                 onClick={toggleLanguage}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-700 transition"
+                className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-700 transition"
                 title={currentLang === 'fr' ? 'Passer en anglais' : 'Switch to French'}
               >
                 <Globe className="w-3.5 h-3.5 text-slate-500" />
@@ -225,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
               {/* Cart Button with Count Badge */}
               <button
                 onClick={onOpenCart ? onOpenCart : () => navigate('/cart')}
-                className="relative p-2.5 rounded-full bg-slate-100 hover:bg-orange-50 text-slate-800 hover:text-orange-600 transition group"
+                className="relative p-2 sm:p-2.5 rounded-full bg-slate-100 hover:bg-orange-50 text-slate-800 hover:text-orange-600 transition group"
                 title={t('nav.cart')}
                 aria-label="View Cart"
               >
@@ -240,7 +240,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
               {/* Mobile Menu Hamburger */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="p-2 text-slate-600 hover:text-slate-900 md:hidden rounded-lg"
+                className="p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 md:hidden rounded-lg"
                 aria-label="Toggle menu"
               >
                 {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
