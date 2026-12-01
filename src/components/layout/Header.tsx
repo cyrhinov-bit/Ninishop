@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -7,12 +7,18 @@ import {
   Globe, 
   Menu, 
   X, 
+  Download,
   MessageCircle,
   ShieldCheck
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import { cleanPhoneNumber } from '../../utils/currency';
+
+interface DeferredInstallPrompt extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 interface HeaderProps {
   onOpenCart?: () => void;
@@ -26,8 +32,58 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(false);
+  const [installMessage, setInstallMessage] = useState('');
 
   const currentLang = i18n.language.substring(0, 2);
+
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setIsAppInstalled(isStandalone);
+
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as DeferredInstallPrompt);
+    };
+    const handleAppInstalled = () => {
+      setIsAppInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) {
+      const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+      setInstallMessage(
+        isIos ? t('nav.install_ios_help') : t('nav.install_browser_help'),
+      );
+      return;
+    }
+
+    const prompt = installPrompt;
+    setInstallPrompt(null);
+    setInstallMessage('');
+    try {
+      await prompt.prompt();
+      const { outcome } = await prompt.userChoice;
+      if (outcome === 'dismissed') {
+        setInstallMessage(t('nav.install_dismissed'));
+      }
+    } catch (error) {
+      console.error('Unable to open the PWA installation prompt.', error);
+      setInstallMessage(t('nav.install_error'));
+    }
+  };
 
   const toggleLanguage = () => {
     const nextLang = currentLang === 'fr' ? 'en' : 'fr';
@@ -144,6 +200,17 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
                 <span>{currentLang}</span>
               </button>
 
+              {!isAppInstalled && (
+                <button
+                  onClick={() => { void handleInstallClick(); }}
+                  className="hidden md:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-orange-600 text-white hover:bg-orange-700 text-xs font-semibold transition"
+                  aria-label={t('nav.install')}
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{t('nav.install')}</span>
+                </button>
+              )}
+
               {/* WhatsApp Quick Link */}
               <a
                 href={`https://wa.me/${cleanPhoneNumber(settings.whatsappNumber)}`}
@@ -203,6 +270,19 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
               </span>
             </Link>
 
+            {!isAppInstalled && (
+              <button
+                onClick={() => {
+                  void handleInstallClick();
+                  setIsMobileMenuOpen(false);
+                }}
+                className="flex w-full items-center space-x-2 px-3 py-2 text-base font-semibold text-orange-700 hover:bg-orange-50 rounded-lg"
+              >
+                <Download className="w-4 h-4" />
+                <span>{t('nav.install_app')}</span>
+              </button>
+            )}
+
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={toggleLanguage}
@@ -223,6 +303,22 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
           </div>
         )}
       </header>
+      {installMessage && (
+        <div
+          className="fixed bottom-4 left-4 right-4 z-[60] mx-auto flex max-w-xl items-start justify-between gap-4 rounded-xl border border-orange-200 bg-white p-4 text-sm text-slate-700 shadow-xl"
+          role="status"
+        >
+          <p>{installMessage}</p>
+          <button
+            type="button"
+            onClick={() => setInstallMessage('')}
+            className="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-100"
+            aria-label={t('common.close')}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </>
   );
 };

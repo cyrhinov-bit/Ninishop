@@ -5,7 +5,13 @@
     "cart": "Cart",
     "all_products": "All Products",
     "admin": "Admin",
-    "language": "Language"
+    "language": "Language",
+    "install": "Install",
+    "install_app": "Install app",
+    "install_ios_help": "On iPhone or iPad, tap Share, then “Add to Home Screen” to install the app.",
+    "install_browser_help": "Direct installation is unavailable here. Open your browser menu and choose “Install app” or “Add to Home Screen”.",
+    "install_dismissed": "Installation cancelled.",
+    "install_error": "Could not open installation. Try installing from your browser menu."
   },
   "common": {
     "currency": "$",
@@ -17,6 +23,7 @@
     "delete": "Delete",
     "edit": "Edit",
     "back": "Back",
+    "close": "Close",
     "order_now": "Order via WhatsApp",
     "shop_now": "Shop Now",
     "discover": "Discover",

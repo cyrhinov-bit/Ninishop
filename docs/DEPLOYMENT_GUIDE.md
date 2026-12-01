@@ -98,6 +98,8 @@ These are Vite build-time variables, so set them before triggering a deploy. The
 ### 4.3 Verify the Deployment
 Wait for the Render deploy to finish, open the generated `onrender.com` URL, and test the storefront and a direct URL such as `/cart` or `/admin`. The rewrite rule should serve the app instead of returning a 404.
 
+The storefront is also an installable Progressive Web App. On supported browsers, use **Install** in the header or mobile menu to open the browser's installation prompt. On iPhone and iPad, use **Share** > **Add to Home Screen**; iOS does not allow websites to launch that installation prompt directly. Installation requires HTTPS, which Render provides for its `onrender.com` domains.
+
 ## 5. Alternative: Vercel Frontend Deployment
 
 ### 5.1 Import the Git Repository

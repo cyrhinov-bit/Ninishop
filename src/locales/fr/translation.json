@@ -5,7 +5,13 @@
     "cart": "Panier",
     "all_products": "Tous les produits",
     "admin": "Administration",
-    "language": "Langue"
+    "language": "Langue",
+    "install": "Installer",
+    "install_app": "Installer l’application",
+    "install_ios_help": "Sur iPhone ou iPad : touchez Partager, puis « Sur l’écran d’accueil » pour installer l’application.",
+    "install_browser_help": "L’installation directe n’est pas disponible ici. Ouvrez le menu du navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».",
+    "install_dismissed": "Installation annulée.",
+    "install_error": "Impossible d’ouvrir l’installation. Réessayez depuis le menu du navigateur."
   },
   "common": {
     "currency": "$",
@@ -17,6 +23,7 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "back": "Retour",
+    "close": "Fermer",
     "order_now": "Commander via WhatsApp",
     "shop_now": "Acheter maintenant",
     "discover": "Découvrir",

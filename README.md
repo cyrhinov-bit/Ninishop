@@ -12,6 +12,7 @@
 - **Sequential Human-Readable Order IDs**: Generates atomic order references in the format `NINI-YYYY-XXXXXX` (e.g. `NINI-2026-000042`).
 - **Bilingual WhatsApp Messaging**: Formats orders using strictly defined, professional templates in English or French according to customer language preference.
 - **Multi-Device Fallback Mechanism**: 1-click launch via Native WhatsApp app (`wa.me`), WhatsApp Web (`web.whatsapp.com`), and 1-click complete order copy.
+- **Installable Progressive Web App**: Install from the storefront on supported browsers, with an offline-cached application shell and an iOS Add to Home Screen fallback.
 - **Comprehensive Admin Dashboard (`/admin`)**: Complete CMS to manage Products, Multi-variants (Sizes, Colors), Categories, Hero Carousel Banners (with live Desktop/Mobile preview and date scheduling), Media Library, Order Statuses, Promotions, and Store Settings.
 - **Real-Time Fulfillment**: 1-click WhatsApp customer reply and instant tracking number dispatch via WhatsApp.
 
