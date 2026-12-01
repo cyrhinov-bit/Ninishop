@@ -33,9 +33,11 @@ This guide provides end-to-end instructions for deploying **NiniShop** to produc
 ### 3.2 Execute SQL Migrations & Database Schema
 1. In the Supabase project dashboard, open the **SQL Editor** tab from the left sidebar.
 2. Click **New query**.
-3. Open the file `supabase/migrations/20261130000000_initial_schema.sql` from your project.
-4. Copy the entire contents, paste into the SQL editor, and click **Run**.
-   - This creates all necessary tables (`categories`, `products`, `product_variants`, `hero_slides`, `orders`, `order_items`, `promotions`, `media_files`, `store_settings`, `admin_users`), indexes, and security RLS policies.
+3. Apply every file in `supabase/migrations/` in filename order, starting with `20261130000000_initial_schema.sql`.
+4. Copy each file's entire contents into a new SQL query and click **Run** before moving on to the next file.
+   - The initial migration creates the schema and RLS policies; subsequent migrations add order processing, inventory, and settings fixes.
+   - `20261201000000_normalize_whatsapp_destination.sql` applies the configured country code to local WhatsApp numbers and updates existing store settings.
+   - For an existing project, run only migrations that have not already been applied.
 
 ### 3.3 Execute Initial Seed Data
 1. Open a new query in the **SQL Editor**.

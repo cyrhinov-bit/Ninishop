@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
-import { cleanPhoneNumber } from '../../utils/currency';
+import { normalizeWhatsAppNumber } from '../../utils/currency';
 
 interface DeferredInstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -170,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
 
               {/* WhatsApp Quick Link */}
               <a
-                href={`https://wa.me/${cleanPhoneNumber(settings.whatsappNumber)}`}
+                href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber, settings.whatsappCountryCode)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden lg:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold border border-emerald-200 transition"

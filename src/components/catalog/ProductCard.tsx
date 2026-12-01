@@ -12,7 +12,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const { addItem } = useCart();
   const [addedAnimation, setAddedAnimation] = useState(false);
 
@@ -73,11 +73,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               {isFrench ? 'Stock limité' : 'Low stock'}
             </span>
           )}
-          {isOutOfStock && (
-            <span className="px-2 py-0.5 rounded-md bg-slate-800 text-white text-[10px] font-bold">
-              {isFrench ? 'Rupture' : 'Out of stock'}
-            </span>
-          )}
+          <span
+            className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+              isOutOfStock
+                ? 'bg-slate-800 text-white'
+                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+            }`}
+          >
+            {isOutOfStock ? t('common.out_of_stock') : t('common.in_stock')}
+          </span>
         </div>
 
         {/* Quick View Hover Overlay Button */}

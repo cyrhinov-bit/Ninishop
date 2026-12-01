@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
-import { cleanPhoneNumber } from '../../utils/currency';
+import { normalizeWhatsAppNumber } from '../../utils/currency';
 import {
   MessageCircle,
   ShieldCheck,
@@ -177,7 +177,7 @@ export const Footer: React.FC = () => {
                 : 'Have a question about an item or order? Chat directly with our team on WhatsApp.'}
             </p>
             <a
-              href={`https://wa.me/${cleanPhoneNumber(settings.whatsappNumber)}`}
+              href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber, settings.whatsappCountryCode)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition shadow-sm"

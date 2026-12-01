@@ -20,3 +20,31 @@ export function cleanPhoneNumber(phone?: string | null): string {
   if (!phone) return '';
   return phone.replace(/[^\d]/g, '');
 }
+
+export function normalizeWhatsAppNumber(
+  phone?: string | null,
+  countryCode?: string | null
+): string {
+  const rawPhone = phone?.trim() ?? '';
+  let phoneDigits = cleanPhoneNumber(rawPhone);
+  const countryDigits = cleanPhoneNumber(countryCode);
+  const hasInternationalPrefix =
+    rawPhone.startsWith('+') ||
+    phoneDigits.startsWith('00') ||
+    (phoneDigits.length > 10 && phoneDigits.startsWith(countryDigits));
+
+  if (phoneDigits.startsWith('00')) {
+    phoneDigits = phoneDigits.slice(2);
+  }
+
+  if (
+    !phoneDigits ||
+    !countryDigits ||
+    hasInternationalPrefix
+  ) {
+    return phoneDigits;
+  }
+
+  const nationalNumber = phoneDigits.replace(/^0/, '');
+  return `${countryDigits}${nationalNumber}`;
+}

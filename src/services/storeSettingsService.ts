@@ -1,4 +1,5 @@
 ﻿import { supabase } from './supabaseClient';
+import { normalizeWhatsAppNumber } from '../utils/currency';
 
 export interface StoreSettings {
   storeName: string;
@@ -58,6 +59,14 @@ export const storeSettingsService = {
   },
 
   async updateSettings(settings: StoreSettings): Promise<StoreSettings> {
+    const normalizedSettings = {
+      ...settings,
+      whatsappNumber: normalizeWhatsAppNumber(
+        settings.whatsappNumber,
+        settings.whatsappCountryCode
+      ),
+    };
+
     const { data: existing, error: readError } = await supabase
       .from('store_settings')
       .select('id')
@@ -68,15 +77,15 @@ export const storeSettingsService = {
     if (readError) throw new Error(readError.message);
 
     const payload = {
-      store_name: settings.storeName,
-      whatsapp_number: settings.whatsappNumber,
-      whatsapp_country_code: settings.whatsappCountryCode,
-      whatsapp_intro_en: settings.whatsappIntroEn,
-      whatsapp_intro_fr: settings.whatsappIntroFr,
-      enable_whatsapp_orders: settings.enableWhatsappOrders,
+      store_name: normalizedSettings.storeName,
+      whatsapp_number: normalizedSettings.whatsappNumber,
+      whatsapp_country_code: normalizedSettings.whatsappCountryCode,
+      whatsapp_intro_en: normalizedSettings.whatsappIntroEn,
+      whatsapp_intro_fr: normalizedSettings.whatsappIntroFr,
+      enable_whatsapp_orders: normalizedSettings.enableWhatsappOrders,
       default_currency: 'USD',
-      carousel_autoplay: settings.carouselAutoplay,
-      carousel_interval_ms: settings.carouselIntervalMs,
+      carousel_autoplay: normalizedSettings.carouselAutoplay,
+      carousel_interval_ms: normalizedSettings.carouselIntervalMs,
     };
 
     const { error } = existing?.id
@@ -85,6 +94,6 @@ export const storeSettingsService = {
 
     if (error) throw new Error(error.message);
 
-    return settings;
+    return normalizedSettings;
   },
 };

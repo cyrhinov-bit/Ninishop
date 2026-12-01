@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { storeSettingsService, StoreSettings, DEFAULT_STORE_SETTINGS } from '../../services/storeSettingsService';
-import { cleanPhoneNumber } from '../../utils/currency';
+import { cleanPhoneNumber, normalizeWhatsAppNumber } from '../../utils/currency';
 import { getErrorMessage } from '../../utils/errors';
 
 export const AdminSettingsPage: React.FC = () => {
@@ -31,19 +31,26 @@ export const AdminSettingsPage: React.FC = () => {
     e.preventDefault();
     setErrorMessage(null);
 
-    const cleanNum = cleanPhoneNumber(settings.whatsappNumber);
-    if (cleanNum.length < 10) {
+    const cleanNum = normalizeWhatsAppNumber(
+      settings.whatsappNumber,
+      settings.whatsappCountryCode
+    );
+    if (cleanPhoneNumber(settings.whatsappCountryCode).length === 0 || cleanNum.length < 10) {
       setErrorMessage(
         isFrench
-          ? 'Le numéro WhatsApp de destination doit comporter au moins 10 chiffres (indicatif international inclus, ex. 15551234567).'
-          : 'Destination WhatsApp number must have at least 10 digits (including country code, e.g. 15551234567).'
+          ? 'Saisissez un numéro WhatsApp valide et son indicatif international (ex. numéro local + indicatif +1).'
+          : 'Enter a valid WhatsApp number and its international country code (e.g. local number +1).'
       );
       return;
     }
 
     setSaving(true);
     try {
-      await storeSettingsService.updateSettings(settings);
+      const updatedSettings = await storeSettingsService.updateSettings({
+        ...settings,
+        whatsappNumber: cleanNum,
+      });
+      setSettings(updatedSettings);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (err) {
@@ -58,7 +65,10 @@ export const AdminSettingsPage: React.FC = () => {
     }
   };
 
-  const previewClean = cleanPhoneNumber(settings.whatsappNumber);
+  const previewClean = normalizeWhatsAppNumber(
+    settings.whatsappNumber,
+    settings.whatsappCountryCode
+  );
 
   return (
     <AdminLayout
