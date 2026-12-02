@@ -234,37 +234,43 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
           </div>
         </div>
 
+        <nav
+          aria-label={currentLang === 'fr' ? 'Sections de la boutique' : 'Store sections'}
+          className="grid grid-cols-2 gap-2 border-t border-slate-100 px-4 py-2 md:hidden"
+        >
+          <NavLink
+            to="/cuisine"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              `flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold transition ${
+                isActive
+                  ? 'bg-orange-50 text-orange-700 ring-1 ring-orange-200'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`
+            }
+          >
+            <img src={dishIcon} alt="" aria-hidden="true" className="h-5 w-5 rounded-full object-cover" />
+            <span className="whitespace-nowrap">{t('nav.cuisine')}</span>
+          </NavLink>
+          <NavLink
+            to="/produits-alimentaires"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              `flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold transition ${
+                isActive
+                  ? 'bg-orange-50 text-orange-700 ring-1 ring-orange-200'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`
+            }
+          >
+            <img src={marketIcon} alt="" aria-hidden="true" className="h-5 w-5 rounded-full object-cover" />
+            <span className="whitespace-nowrap">{t('nav.food_products')}</span>
+          </NavLink>
+        </nav>
+
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-3 shadow-lg">
-            <NavLink
-              to="/cuisine"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                `block px-3 py-2 text-base font-semibold rounded-lg ${
-                  isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-900 hover:bg-slate-50'
-                }`
-              }
-            >
-              <span className="flex items-center gap-2">
-                <img src={dishIcon} alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
-                {t('nav.cuisine')}
-              </span>
-            </NavLink>
-            <NavLink
-              to="/produits-alimentaires"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                `block px-3 py-2 text-base font-semibold rounded-lg ${
-                  isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-900 hover:bg-slate-50'
-                }`
-              }
-            >
-              <span className="flex items-center gap-2">
-                <img src={marketIcon} alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
-                {t('nav.food_products')}
-              </span>
-            </NavLink>
             <Link
               to="/cart"
               onClick={() => setIsMobileMenuOpen(false)}
