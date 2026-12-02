@@ -105,7 +105,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               src={productTypeIcon}
               alt=""
               aria-hidden="true"
-              className="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover shadow-sm motion-reduce:animate-none animate-[spin_6s_linear_infinite]"
+              className="h-10 w-10 shrink-0 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-orange-200 motion-reduce:animate-none animate-[spin_6s_linear_infinite]"
             />
             <h4 className="min-w-0 text-sm sm:text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
               {title}

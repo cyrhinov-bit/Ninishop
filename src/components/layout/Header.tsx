@@ -148,7 +148,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
                   }
                 >
                   <span className="flex items-center gap-2">
-                    <img src={dishIcon} alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
+                    <img src={dishIcon} alt="" aria-hidden="true" className="h-6 w-6 rounded-full object-cover shadow-sm" />
                     {t('nav.cuisine')}
                   </span>
                 </NavLink>
@@ -163,7 +163,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
                   }
                 >
                   <span className="flex items-center gap-2">
-                    <img src={marketIcon} alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
+                    <img src={marketIcon} alt="" aria-hidden="true" className="h-6 w-6 rounded-full object-cover shadow-sm" />
                     {t('nav.food_products')}
                   </span>
                 </NavLink>
@@ -242,28 +242,38 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
             to="/cuisine"
             onClick={() => setIsMobileMenuOpen(false)}
             className={({ isActive }) =>
-              `flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold transition ${
+              `flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-bold transition ${
                 isActive
                   ? 'bg-orange-50 text-orange-700 ring-1 ring-orange-200'
                   : 'text-slate-700 hover:bg-slate-50'
               }`
             }
           >
-            <img src={dishIcon} alt="" aria-hidden="true" className="h-5 w-5 rounded-full object-cover" />
+            <img
+              src={dishIcon}
+              alt=""
+              aria-hidden="true"
+              className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-orange-300"
+            />
             <span className="whitespace-nowrap">{t('nav.cuisine')}</span>
           </NavLink>
           <NavLink
             to="/produits-alimentaires"
             onClick={() => setIsMobileMenuOpen(false)}
             className={({ isActive }) =>
-              `flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold transition ${
+              `flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-bold transition ${
                 isActive
                   ? 'bg-orange-50 text-orange-700 ring-1 ring-orange-200'
                   : 'text-slate-700 hover:bg-slate-50'
               }`
             }
           >
-            <img src={marketIcon} alt="" aria-hidden="true" className="h-5 w-5 rounded-full object-cover" />
+            <img
+              src={marketIcon}
+              alt=""
+              aria-hidden="true"
+              className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-orange-300"
+            />
             <span className="whitespace-nowrap">{t('nav.food_products')}</span>
           </NavLink>
         </nav>
