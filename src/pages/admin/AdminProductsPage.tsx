@@ -166,6 +166,7 @@ export const AdminProductsPage: React.FC = () => {
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
                 <tr>
                   <th className="py-3.5 px-4">{isFrench ? 'Produit' : 'Product'}</th>
+                  <th className="py-3.5 px-4">{isFrench ? 'Type' : 'Type'}</th>
                   <th className="py-3.5 px-4">SKU</th>
                   <th className="py-3.5 px-4">{isFrench ? 'Prix (USD)' : 'Price (USD)'}</th>
                   <th className="py-3.5 px-4">{isFrench ? 'Stock' : 'Inventory'}</th>
@@ -176,13 +177,13 @@ export const AdminProductsPage: React.FC = () => {
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400">
+                    <td colSpan={7} className="py-12 text-center text-slate-400">
                       {isFrench ? 'Chargement des produits...' : 'Loading products...'}
                     </td>
                   </tr>
                 ) : filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400">
+                    <td colSpan={7} className="py-12 text-center text-slate-400">
                       {isFrench ? 'Aucun produit correspondant' : 'No products found'}
                     </td>
                   </tr>
@@ -210,6 +211,14 @@ export const AdminProductsPage: React.FC = () => {
                               {p.variants?.length || 0} {isFrench ? 'variante(s)' : 'variant(s)'}
                             </span>
                           </div>
+                        </td>
+
+                        <td className="py-3 px-4">
+                          <span className="inline-flex px-2 py-1 rounded-full bg-orange-50 text-orange-700 text-[10px] font-bold whitespace-nowrap">
+                            {p.product_type === 'dish'
+                              ? isFrench ? 'Plat' : 'Dish'
+                              : isFrench ? 'Alimentaire' : 'Food product'}
+                          </span>
                         </td>
 
                         {/* SKU */}

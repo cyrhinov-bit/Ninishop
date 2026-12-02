@@ -38,6 +38,7 @@ export interface Product {
   id: string;
   slug: string;
   sku: string;
+  product_type: 'dish' | 'food_product';
   name_en: string;
   name_fr: string;
   short_desc_en?: string;

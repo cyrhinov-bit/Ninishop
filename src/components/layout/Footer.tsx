@@ -110,28 +110,13 @@ export const Footer: React.FC = () => {
             </h3>
             <ul className="space-y-2 text-sm text-slate-400">
               <li>
-                <Link to="/" className="hover:text-white transition">
-                  {isFrench ? 'Tous les produits' : 'All Products'}
+                <Link to="/cuisine" className="hover:text-white transition">
+                  {isFrench ? 'Cuisine' : 'Dishes'}
                 </Link>
               </li>
               <li>
-                <Link to="/category/apparel" className="hover:text-white transition">
-                  {isFrench ? 'Vêtements' : 'Apparel'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/category/accessories" className="hover:text-white transition">
-                  {isFrench ? 'Accessoires' : 'Accessories'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/category/footwear" className="hover:text-white transition">
-                  {isFrench ? 'Chaussures' : 'Footwear'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/category/home-lifestyle" className="hover:text-white transition">
-                  {isFrench ? 'Maison & Décoration' : 'Home & Lifestyle'}
+                <Link to="/produits-alimentaires" className="hover:text-white transition">
+                  {isFrench ? 'Marché Africain' : 'African Market'}
                 </Link>
               </li>
             </ul>

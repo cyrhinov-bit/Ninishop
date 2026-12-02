@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ShoppingBag, 
@@ -13,6 +13,8 @@ import {
 import { useCart } from '../../context/CartContext';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import { normalizeWhatsAppNumber } from '../../utils/currency';
+import dishIcon from '../../../assets/dish.jpeg';
+import marketIcon from '../../../assets/market.jpeg';
 
 interface DeferredInstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -135,12 +137,36 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
 
               {/* Desktop Navigation Links */}
               <nav className="hidden md:flex items-center space-x-1 pl-4 border-l border-slate-200">
-                <a
-                  href="#catalog-section"
-                  className="px-3.5 py-2 text-sm font-semibold text-slate-700 hover:text-orange-600 hover:bg-slate-50 rounded-lg transition"
+                <NavLink
+                  to="/cuisine"
+                  className={({ isActive }) =>
+                    `px-3.5 py-2 text-sm font-semibold rounded-lg transition ${
+                      isActive
+                        ? 'bg-orange-50 text-orange-700'
+                        : 'text-slate-700 hover:text-orange-600 hover:bg-slate-50'
+                    }`
+                  }
                 >
-                  {t('nav.all_products')}
-                </a>
+                  <span className="flex items-center gap-2">
+                    <img src={dishIcon} alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
+                    {t('nav.cuisine')}
+                  </span>
+                </NavLink>
+                <NavLink
+                  to="/produits-alimentaires"
+                  className={({ isActive }) =>
+                    `px-3.5 py-2 text-sm font-semibold rounded-lg transition ${
+                      isActive
+                        ? 'bg-orange-50 text-orange-700'
+                        : 'text-slate-700 hover:text-orange-600 hover:bg-slate-50'
+                    }`
+                  }
+                >
+                  <span className="flex items-center gap-2">
+                    <img src={marketIcon} alt="" aria-hidden="true" className="h-5 w-5 object-contain" />
+                    {t('nav.food_products')}
+                  </span>
+                </NavLink>
               </nav>
             </div>
 
@@ -211,13 +237,34 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-3 shadow-lg">
-            <a
-              href="#catalog-section"
+            <NavLink
+              to="/cuisine"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="block px-3 py-2 text-base font-semibold text-slate-900 hover:bg-slate-50 rounded-lg"
+              className={({ isActive }) =>
+                `block px-3 py-2 text-base font-semibold rounded-lg ${
+                  isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-900 hover:bg-slate-50'
+                }`
+              }
             >
-              {t('nav.all_products')}
-            </a>
+              <span className="flex items-center gap-2">
+                <img src={dishIcon} alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+                {t('nav.cuisine')}
+              </span>
+            </NavLink>
+            <NavLink
+              to="/produits-alimentaires"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `block px-3 py-2 text-base font-semibold rounded-lg ${
+                  isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-900 hover:bg-slate-50'
+                }`
+              }
+            >
+              <span className="flex items-center gap-2">
+                <img src={marketIcon} alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+                {t('nav.food_products')}
+              </span>
+            </NavLink>
             <Link
               to="/cart"
               onClick={() => setIsMobileMenuOpen(false)}

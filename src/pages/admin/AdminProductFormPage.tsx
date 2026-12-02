@@ -40,6 +40,7 @@ export const AdminProductFormPage: React.FC = () => {
   const isEditing = Boolean(id);
 
   const [formData, setFormData] = useState<Partial<Product>>({
+    product_type: 'food_product',
     name_en: '',
     name_fr: '',
     desc_en: '',
@@ -78,6 +79,7 @@ export const AdminProductFormPage: React.FC = () => {
 
         setFormData({
           ...found,
+          product_type: found.product_type ?? 'food_product',
           // The simplified form only exposes one description per language.
           desc_en: found.desc_en || found.short_desc_en || '',
           desc_fr: found.desc_fr || found.short_desc_fr || '',
@@ -303,6 +305,26 @@ export const AdminProductFormPage: React.FC = () => {
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isFrench ? 'Type de contenu' : 'Content type'}
+              </label>
+              <select
+                value={formData.product_type ?? 'food_product'}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    product_type: e.target.value as Product['product_type'],
+                  }))
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-orange-500 focus:outline-none bg-white"
+              >
+                <option value="dish">{isFrench ? 'Plat à commander' : 'Dish to order'}</option>
+                <option value="food_product">
+                  {isFrench ? 'Produit alimentaire' : 'Food product'}
+                </option>
+              </select>
+            </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {isFrench ? 'Nom de l’article (EN) *' : 'Product Name (EN) *'}

@@ -6,6 +6,8 @@ import { Product } from '../../types/product';
 import { formatCurrency } from '../../utils/currency';
 import { isProductLowStock, isProductOutOfStock } from '../../utils/stock';
 import { useCart } from '../../context/CartContext';
+import dishIcon from '../../../assets/dish.jpeg';
+import marketIcon from '../../../assets/market.jpeg';
 
 interface ProductCardProps {
   product: Product;
@@ -19,6 +21,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isFrench = i18n.language.startsWith('fr');
   const title = isFrench ? product.name_fr : product.name_en;
   const shortDesc = isFrench ? product.short_desc_fr : product.short_desc_en;
+  const productTypeIcon = product.product_type === 'dish' ? dishIcon : marketIcon;
 
   const primaryImage = product.images?.find((img) => img.is_primary)?.image_url 
     || product.images?.[0]?.image_url 
@@ -97,8 +100,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
         <div>
           {/* Title */}
-          <Link to={`/product/${product.slug}`}>
-            <h4 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
+          <Link to={`/product/${product.slug}`} className="flex min-w-0 items-center gap-2">
+            <img
+              src={productTypeIcon}
+              alt=""
+              aria-hidden="true"
+              className="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover shadow-sm motion-reduce:animate-none animate-[spin_6s_linear_infinite]"
+            />
+            <h4 className="min-w-0 text-sm sm:text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
               {title}
             </h4>
           </Link>

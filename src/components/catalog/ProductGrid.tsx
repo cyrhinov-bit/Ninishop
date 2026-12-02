@@ -6,6 +6,7 @@ import { ProductCard } from './ProductCard';
 
 interface ProductGridProps {
   products: Product[];
+  productType?: Product['product_type'];
   selectedCategorySlug?: string;
   searchFilter?: string;
   onSearchChange?: (query: string) => void;
@@ -15,6 +16,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'newest';
 
 export const ProductGrid: React.FC<ProductGridProps> = ({
   products,
+  productType,
   selectedCategorySlug,
   searchFilter = '',
   onSearchChange,
@@ -27,6 +29,10 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
   // Filter and sort products
   const filteredAndSortedProducts = useMemo(() => {
     let result = products.filter((p) => p.is_published);
+
+    if (productType) {
+      result = result.filter((product) => product.product_type === productType);
+    }
 
     // Filter by Category
     if (selectedCategorySlug) {
@@ -68,7 +74,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
     }
 
     return result;
-  }, [products, selectedCategorySlug, searchFilter, sortBy]);
+  }, [products, productType, selectedCategorySlug, searchFilter, sortBy]);
 
   return (
     <div id="catalog-section" className="py-6 scroll-mt-24">
@@ -77,7 +83,11 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-6 border-b border-slate-200 gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            {isFrench ? 'Catalogue des Produits' : 'Curated Catalog'}
+            {productType === 'dish'
+              ? isFrench ? 'Nos plats à commander' : 'Dishes to order'
+              : productType === 'food_product'
+                ? isFrench ? 'Marché Africain' : 'African Market'
+                : isFrench ? 'Catalogue des Produits' : 'Curated Catalog'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             {filteredAndSortedProducts.length} {isFrench ? 'articles disponibles' : 'items available'}
@@ -88,14 +98,18 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
           {onSearchChange && (
             <label className="relative block sm:w-64">
               <span className="sr-only">
-                {isFrench ? 'Rechercher des produits' : 'Search products'}
+                {productType === 'dish'
+                  ? isFrench ? 'Rechercher des plats' : 'Search dishes'
+                  : isFrench ? 'Rechercher des produits' : 'Search products'}
               </span>
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
                 value={searchFilter}
                 onChange={(event) => onSearchChange(event.target.value)}
-                placeholder={isFrench ? 'Rechercher un produit...' : 'Search products...'}
+                placeholder={productType === 'dish'
+                  ? isFrench ? 'Rechercher un plat...' : 'Search dishes...'
+                  : isFrench ? 'Rechercher un produit...' : 'Search products...'}
                 className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm shadow-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
               />
             </label>
@@ -124,7 +138,9 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
             <PackageX className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-slate-900">
-            {isFrench ? 'Aucun article trouvé' : 'No products found'}
+            {productType === 'dish'
+              ? isFrench ? 'Aucun plat trouvé' : 'No dishes found'
+              : isFrench ? 'Aucun produit trouvé' : 'No products found'}
           </h3>
           <p className="text-sm text-slate-500 mt-1">
             {isFrench

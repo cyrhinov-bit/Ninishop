@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,7 +15,9 @@ import {
   ChevronRight,
   Tag,
   FileText,
-  BarChart3
+  BarChart3,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -37,6 +39,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const navigate = useNavigate();
   const { logout } = useAuth();
   const isFrench = i18n.language.startsWith('fr');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
     { label: t('admin.dashboard'), path: '/admin', icon: LayoutDashboard },
@@ -55,8 +58,21 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   return (
     <div className="min-h-screen flex bg-slate-100 text-slate-900">
 
+      {isMobileMenuOpen && (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-slate-950/50 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-label={isFrench ? 'Fermer le menu' : 'Close menu'}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 border-r border-slate-800">
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900 text-slate-300 transition-transform duration-200 md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
 
         {/* Brand Header */}
         <div className="p-6 border-b border-slate-800 flex items-center justify-between">
@@ -73,10 +89,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               </span>
             </div>
           </div>
+          <button
+            type="button"
+            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white md:hidden"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-label={isFrench ? 'Fermer le menu' : 'Close menu'}
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         {/* Navigation Menu */}
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        <nav id="admin-navigation" className="flex-1 p-4 space-y-1 overflow-y-auto">
           <div className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
             {isFrench ? 'Gestion du Site' : 'Store Management'}
           </div>
@@ -91,6 +115,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               <Link
                 key={item.path}
                 to={item.path}
+                onClick={() => setIsMobileMenuOpen(false)}
                 className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${isActive
                     ? 'bg-orange-600 text-white shadow-md'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
@@ -111,6 +136,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <Link
             to="/"
             target="_blank"
+            onClick={() => setIsMobileMenuOpen(false)}
             className="flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition"
           >
             <Store className="w-4 h-4" />
@@ -120,6 +146,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             onClick={() => {
+              setIsMobileMenuOpen(false);
               logout();
               navigate('/admin/login');
             }}
@@ -136,23 +163,34 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
 
         {/* Top Header Bar */}
-        <header className="bg-white border-b border-slate-200 px-8 py-5 flex items-center justify-between sticky top-0 z-20">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
-            )}
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              className="shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 md:hidden"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label={isFrench ? 'Ouvrir le menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="admin-navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-2xl">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+              )}
+            </div>
           </div>
-
-          <div className="flex items-center space-x-3">
+          <div className="flex shrink-0 items-center space-x-2 sm:space-x-3">
             {actionButton}
           </div>
         </header>
 
         {/* Content body */}
-        <main className="p-8 flex-1">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
           {children}
         </main>
 

@@ -13,6 +13,7 @@ const PRODUCT_SELECT = `
 const productRow = (product: Partial<Product>) => ({
   slug: product.slug || `product-${Date.now()}`,
   sku: product.sku || `NINI-${Date.now().toString().slice(-6)}`,
+  product_type: product.product_type ?? 'food_product',
   name_en: product.name_en || 'New Product',
   name_fr: product.name_fr || 'Nouveau Produit',
   short_desc_en: product.short_desc_en || null,
@@ -42,6 +43,11 @@ const variantRow = (variant: ProductVariant, productId: string) => ({
   is_active: variant.is_active ?? true,
 });
 
+const withDefaultProductType = (product: Product): Product => ({
+  ...product,
+  product_type: product.product_type ?? 'food_product',
+});
+
 export const productService = {
   /**
    * Fetches published products for the public store catalog.
@@ -55,10 +61,10 @@ export const productService = {
 
     if (error) {
       console.error('Unable to load products', error.message);
-      return [];
+      throw new Error(error.message);
     }
 
-    return (data ?? []) as unknown as Product[];
+    return ((data ?? []) as unknown as Product[]).map(withDefaultProductType);
   },
 
   /**
@@ -77,7 +83,7 @@ export const productService = {
       return null;
     }
 
-    return (data as unknown as Product) || null;
+    return data ? withDefaultProductType(data as unknown as Product) : null;
   },
 
   /**
@@ -94,7 +100,7 @@ export const productService = {
       return [];
     }
 
-    return (data ?? []) as unknown as Product[];
+    return ((data ?? []) as unknown as Product[]).map(withDefaultProductType);
   },
 
   /**

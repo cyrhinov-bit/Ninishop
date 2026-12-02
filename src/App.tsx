@@ -1,5 +1,5 @@
 import React, { useLayoutEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { AdminGuard } from './components/admin/AdminGuard';
@@ -64,8 +64,10 @@ export default function App() {
         <BrowserRouter>
           <AppLayout>
             <Routes>
-              {/* Direct Store Catalog on / */}
-              <Route path="/" element={<StorePage />} />
+              {/* Separate storefront sections */}
+              <Route path="/" element={<Navigate to="/cuisine" replace />} />
+              <Route path="/cuisine" element={<StorePage productType="dish" />} />
+              <Route path="/produits-alimentaires" element={<StorePage productType="food_product" />} />
               <Route path="/category/:slug" element={<CategoryPage />} />
               <Route path="/product/:slug" element={<ProductDetailPage />} />
               <Route path="/search" element={<SearchPage />} />
@@ -195,7 +197,7 @@ export default function App() {
                 }
               />
               {/* Catch-all Route: redirect to home storefront */}
-              <Route path="*" element={<StorePage />} />
+              <Route path="*" element={<Navigate to="/cuisine" replace />} />
             </Routes>
           </AppLayout>
         </BrowserRouter>

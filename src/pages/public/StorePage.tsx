@@ -9,13 +9,18 @@ import { useHeroSlides } from '../../hooks/useHeroSlides';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import { productToHeroSlide } from '../../utils/productSlide';
 import { Loader2 } from 'lucide-react';
+import { Product } from '../../types/product';
 
-export const StorePage: React.FC = () => {
+interface StorePageProps {
+  productType: Product['product_type'];
+}
+
+export const StorePage: React.FC<StorePageProps> = ({ productType }) => {
   const { i18n } = useTranslation();
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { products, loading: productsLoading } = useProducts(true);
+  const { products, loading: productsLoading, error: productsError } = useProducts(true);
   const { categories, loading: categoriesLoading } = useCategories(true);
   const { slides, loading: slidesLoading } = useHeroSlides(true);
   const { settings } = useStoreSettings();
@@ -33,7 +38,9 @@ export const StorePage: React.FC = () => {
   const featuredProductSlides = products
     .filter(
       (product) =>
-        product.is_featured && !manualSlideUrls.has(`/product/${product.slug}`)
+        product.product_type === productType &&
+        product.is_featured &&
+        !manualSlideUrls.has(`/product/${product.slug}`)
     )
     .sort(
       (a, b) =>
@@ -84,9 +91,18 @@ export const StorePage: React.FC = () => {
                 {isFrench ? 'Chargement du catalogue...' : 'Loading collection...'}
               </p>
             </div>
+          ) : productsError ? (
+            <div className="py-12 text-center" role="alert">
+              <p className="text-sm font-bold text-rose-700">
+                {isFrench
+                  ? 'Impossible de charger le catalogue. Réessayez plus tard.'
+                  : 'Unable to load the catalog. Please try again later.'}
+              </p>
+            </div>
           ) : (
             <ProductGrid
               products={products}
+              productType={productType}
               selectedCategorySlug={selectedCategorySlug}
               searchFilter={searchQuery}
               onSearchChange={setSearchQuery}
