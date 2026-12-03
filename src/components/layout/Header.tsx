@@ -55,8 +55,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   );
   const announcementMessage = announcement
     ? currentLang === 'fr'
-      ? announcement.messageFr || announcement.messageEn
-      : announcement.messageEn || announcement.messageFr
+      ? announcement.messageFr || announcement.messageEn || ''
+      : announcement.messageEn || announcement.messageFr || ''
     : '';
   const announcementStart = announcement?.startAt ? Date.parse(announcement.startAt) : null;
   const announcementEnd = announcement?.endAt ? Date.parse(announcement.endAt) : null;
@@ -85,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
       ? announcement.ctaLabelFr || announcement.ctaLabelEn
       : announcement.ctaLabelEn || announcement.ctaLabelFr
     : '';
-  const announcementCtaUrl = announcement?.ctaUrl.trim() || '';
+  const announcementCtaUrl = (announcement?.ctaUrl ?? '').trim();
   const isInternalAnnouncementUrl =
     announcementCtaUrl.startsWith('/') && !announcementCtaUrl.startsWith('//');
   const isExternalAnnouncementUrl = /^https?:\/\/\S+$/i.test(announcementCtaUrl);
@@ -167,7 +167,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
           aria-live="polite"
           className="relative flex w-full flex-wrap items-center justify-center gap-3 bg-[#102e20] px-10 py-2 text-center text-sm font-semibold text-[#f6c95f]"
         >
-          <span className="max-w-full break-words">{announcementMessage}</span>
+          <span className="inline-block max-w-full break-words font-extrabold animate-announcement-pulse">
+            {announcementMessage}
+          </span>
           {showAnnouncementCta && (
             isInternalAnnouncementUrl ? (
               <Link

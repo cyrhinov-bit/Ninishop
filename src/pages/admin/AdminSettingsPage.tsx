@@ -342,7 +342,7 @@ export const AdminSettingsPage: React.FC = () => {
       const sectionName = announcement.section === 'dish'
         ? (isFrench ? 'Cuisine' : 'Dishes')
         : (isFrench ? 'Marché africain' : 'African Market');
-      if (!announcement.messageEn.trim() && !announcement.messageFr.trim()) {
+      if (!(announcement.messageEn ?? '').trim() && !(announcement.messageFr ?? '').trim()) {
         setErrorMessage(
           isFrench
             ? `Ajoutez un message en français ou en anglais pour ${sectionName}.`
@@ -366,9 +366,9 @@ export const AdminSettingsPage: React.FC = () => {
         return;
       }
 
-      const announcementUrl = announcement.ctaUrl.trim();
+      const announcementUrl = (announcement.ctaUrl ?? '').trim();
       const hasAnnouncementCtaLabel = Boolean(
-        announcement.ctaLabelEn.trim() || announcement.ctaLabelFr.trim()
+        (announcement.ctaLabelEn ?? '').trim() || (announcement.ctaLabelFr ?? '').trim()
       );
       if (Boolean(announcementUrl) !== hasAnnouncementCtaLabel) {
         setErrorMessage(

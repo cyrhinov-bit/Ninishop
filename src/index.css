@@ -40,3 +40,25 @@
 .animate-pulse-zoom {
   animation: pulseZoom 2.5s ease-in-out infinite;
 }
+
+@keyframes announcementPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.05);
+  }
+}
+
+.animate-announcement-pulse {
+  animation: announcementPulse 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-announcement-pulse {
+    animation: none;
+  }
+}

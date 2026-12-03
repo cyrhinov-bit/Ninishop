@@ -41,22 +41,22 @@ const DEFAULT_ANNOUNCEMENTS: StoreAnnouncement[] = [
 
 const fromRow = (row: {
   section: AnnouncementSection;
-  is_enabled: boolean;
-  message_en: string;
-  message_fr: string;
-  cta_label_en: string;
-  cta_label_fr: string;
-  cta_url: string;
+  is_enabled: boolean | null;
+  message_en: string | null;
+  message_fr: string | null;
+  cta_label_en: string | null;
+  cta_label_fr: string | null;
+  cta_url: string | null;
   start_at: string | null;
   end_at: string | null;
 }): StoreAnnouncement => ({
   section: row.section,
-  isEnabled: row.is_enabled,
-  messageEn: row.message_en,
-  messageFr: row.message_fr,
-  ctaLabelEn: row.cta_label_en,
-  ctaLabelFr: row.cta_label_fr,
-  ctaUrl: row.cta_url,
+  isEnabled: row.is_enabled ?? false,
+  messageEn: row.message_en ?? '',
+  messageFr: row.message_fr ?? '',
+  ctaLabelEn: row.cta_label_en ?? '',
+  ctaLabelFr: row.cta_label_fr ?? '',
+  ctaUrl: row.cta_url ?? '',
   startAt: row.start_at,
   endAt: row.end_at,
 });
@@ -85,11 +85,11 @@ export const storeAnnouncementService = {
     const rows = announcements.map((announcement) => ({
       section: announcement.section,
       is_enabled: announcement.isEnabled,
-      message_en: announcement.messageEn,
-      message_fr: announcement.messageFr,
-      cta_label_en: announcement.ctaLabelEn,
-      cta_label_fr: announcement.ctaLabelFr,
-      cta_url: announcement.ctaUrl.trim(),
+      message_en: announcement.messageEn ?? '',
+      message_fr: announcement.messageFr ?? '',
+      cta_label_en: announcement.ctaLabelEn ?? '',
+      cta_label_fr: announcement.ctaLabelFr ?? '',
+      cta_url: (announcement.ctaUrl ?? '').trim(),
       start_at: announcement.startAt,
       end_at: announcement.endAt,
     }));
