@@ -168,7 +168,14 @@ export const AdminOrdersPage: React.FC = () => {
 
                       {/* Order Number */}
                       <td className="py-3.5 px-6 font-mono font-bold text-slate-900">
-                        {order.order_number}
+                        <span className="block">{order.order_number}</span>
+                        {order.order_type && (
+                          <span className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 font-sans text-[9px] font-black uppercase tracking-wide text-amber-800">
+                            {order.order_type === 'dish'
+                              ? (isFrench ? 'Cuisine' : 'Dishes')
+                              : (isFrench ? 'Marché africain' : 'African Market')}
+                          </span>
+                        )}
                       </td>
 
                       {/* Customer Name & Phone */}

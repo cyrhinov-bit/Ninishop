@@ -97,7 +97,8 @@ Access via **Orders** (`/admin/orders`).
 ### 7.1 The Zero-Online-Payment Order Model
 NiniShop operates with **zero online credit card processing**:
 - Every customer checkout generates a database record with a unique ID (e.g. `NINI-2026-000142`) and initial status `pending_confirmation`.
-- The customer is automatically routed to WhatsApp with their pre-filled order summary.
+- Each order is routed to the WhatsApp number configured for its section: Dishes or African Market.
+- A mixed cart is split into two separate orders with separate WhatsApp messages. Any coupon discount is allocated between the orders, while the coupon is counted once.
 
 ### 7.2 Handling Incoming Orders
 1. Open the order in `/admin/orders/:id`.
@@ -133,18 +134,20 @@ Access via **Promotions** (`/admin/promotions`).
 
 ---
 
-## 9. Store Settings & WhatsApp Number Configuration
+## 9. Store Settings & WhatsApp Destinations
 
 Access via **Settings** (`/admin/settings`).
 - **Store Name & Contact**: Configure business legal name, support email, and physical operating address.
-- **Primary WhatsApp Number**:
-  - Enter the administrator's WhatsApp phone number in clean international E.164 format (e.g., `15551234567` for US).
-  - **Critical**: This number receives all customer orders submitted on the website.
-  - Test the number using the built-in "Test WhatsApp Link" button.
+- **General Store WhatsApp Contact**: Used for the store header and footer; it is separate from the order destinations.
+- **Order WhatsApp Destinations**:
+  - Set an international WhatsApp number and country code for **Dishes** and **African Market** separately.
+  - Use the number preview to confirm each `wa.me` destination. Numbers must normalize to 10–15 digits.
+  - Existing store numbers are copied into both destinations when the migration is applied, preserving the previous routing until you configure separate numbers.
+- Each order records the destination number used at checkout, so later settings changes do not alter its routing history.
 - **Default Currency & Language**: Configured for USD ($) with English primary and French secondary.
-- **Storefront Announcement**:
-  - Enable or disable the announcement strip above the storefront navigation.
+- **Section Announcements**:
+  - Configure separate announcement strips for **Dishes** and **African Market**; enable each independently.
   - Enter a message in English and/or French; if one translation is empty, the other is used.
   - Optionally add a bilingual button label and an internal path or `http(s)` link.
-  - Set optional start and end dates to schedule the announcement. The end date must be later than the start date.
-  - The strip uses the store's dark green and gold colors and can be dismissed by visitors until they reload the page.
+  - Set optional start and end dates to schedule each announcement. The end date must be later than the start date.
+  - Each strip uses the store's dark green and gold colors and can be dismissed by visitors until they reload the page.

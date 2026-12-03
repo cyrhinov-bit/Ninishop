@@ -54,6 +54,7 @@ export interface Order {
   tracking_carrier?: string;
   tracking_number?: string;
   whatsapp_number_used: string;
+  order_type?: 'dish' | 'food_product' | null;
   whatsapp_opened_at?: string;
   language_used: 'en' | 'fr';
   items: OrderItem[];

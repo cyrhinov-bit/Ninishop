@@ -32,17 +32,17 @@ export const orderService = {
    * variant ids and quantities are transmitted. Prices, stock and promotion
    * discounts are certified inside PostgreSQL.
    */
-  async createOrder(
+  async createOrders(
     cartItems: CartItem[],
     customer: CustomerInfo,
     language: 'en' | 'fr' = 'en',
     promoCode?: string | null
-  ): Promise<Order> {
+  ): Promise<Order[]> {
     if (!cartItems || cartItems.length === 0) {
       throw new Error('Cart cannot be empty when creating an order');
     }
 
-    const { data, error } = await supabase.rpc('create_public_order', {
+    const { data, error } = await supabase.rpc('create_public_orders_by_section', {
       payload: toPayload(cartItems, customer, language, promoCode),
     });
 
@@ -50,11 +50,17 @@ export const orderService = {
       throw new Error(error.message || 'Unable to register the order. Please try again.');
     }
 
-    if (!data || !data.order_number) {
+    const response = data as unknown as { orders?: Order[] } | null;
+    if (
+      !response ||
+      !Array.isArray(response.orders) ||
+      response.orders.length === 0 ||
+      response.orders.length > 2
+    ) {
       throw new Error('The order was not confirmed by the server. Please try again.');
     }
 
-    return data as unknown as Order;
+    return response.orders;
   },
 
   /**

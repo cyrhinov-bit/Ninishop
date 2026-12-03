@@ -15,25 +15,38 @@ export interface Database {
           store_name: string
           whatsapp_number: string
           whatsapp_country_code: string
+          whatsapp_dish_number: string
+          whatsapp_dish_country_code: string
+          whatsapp_food_product_number: string
+          whatsapp_food_product_country_code: string
           whatsapp_intro_en: string
           whatsapp_intro_fr: string
           enable_whatsapp_orders: boolean
           default_currency: string
           carousel_autoplay: boolean
           carousel_interval_ms: number
-          announcement_enabled: boolean
-          announcement_message_en: string
-          announcement_message_fr: string
-          announcement_cta_label_en: string
-          announcement_cta_label_fr: string
-          announcement_cta_url: string
-          announcement_start_at: string | null
-          announcement_end_at: string | null
           created_at: string
           updated_at: string
         }
         Insert: Partial<Database['public']['Tables']['store_settings']['Row']>
         Update: Partial<Database['public']['Tables']['store_settings']['Row']>
+      }
+      store_announcements: {
+        Row: {
+          section: 'dish' | 'food_product'
+          is_enabled: boolean
+          message_en: string
+          message_fr: string
+          cta_label_en: string
+          cta_label_fr: string
+          cta_url: string
+          start_at: string | null
+          end_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: Partial<Database['public']['Tables']['store_announcements']['Row']>
+        Update: Partial<Database['public']['Tables']['store_announcements']['Row']>
       }
       categories: {
         Row: {
@@ -155,6 +168,7 @@ export interface Database {
           tracking_carrier: string | null
           tracking_number: string | null
           whatsapp_number_used: string
+          order_type: 'dish' | 'food_product' | null
           whatsapp_opened_at: string | null
           language_used: string
           created_at: string

@@ -13,3 +13,5 @@ ALTER TABLE public.store_settings
       OR announcement_end_at IS NULL
       OR announcement_end_at > announcement_start_at
     );
+
+NOTIFY pgrst, 'reload schema';

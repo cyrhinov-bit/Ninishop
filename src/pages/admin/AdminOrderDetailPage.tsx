@@ -136,6 +136,13 @@ export const AdminOrderDetailPage: React.FC = () => {
             <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-orange-100 text-orange-800">
               {order.status.replace('_', ' ')}
             </span>
+            {order.order_type && (
+              <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-50 text-amber-800">
+                {order.order_type === 'dish'
+                  ? (isFrench ? 'Cuisine' : 'Dishes')
+                  : (isFrench ? 'Marché africain' : 'African Market')}
+              </span>
+            )}
           </div>
 
           <a

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ShoppingBag, 
@@ -12,6 +12,11 @@ import {
 import { useCart } from '../../context/CartContext';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import { normalizeWhatsAppNumber } from '../../utils/currency';
+import {
+  AnnouncementSection,
+  StoreAnnouncement,
+  storeAnnouncementService,
+} from '../../services/storeAnnouncementService';
 import dishIcon from '../../../assets/dishes.jpeg';
 import marketIcon from '../../../assets/afmark.jpeg';
 
@@ -26,6 +31,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
   const navigate = useNavigate();
   const { totalItemsCount } = useCart();
   const { settings } = useStoreSettings();
@@ -33,40 +39,53 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const [installPrompt, setInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
   const [isAppInstalled, setIsAppInstalled] = useState(false);
   const [installMessage, setInstallMessage] = useState('');
+  const [announcements, setAnnouncements] = useState<StoreAnnouncement[]>([]);
   const [announcementNow, setAnnouncementNow] = useState(Date.now());
   const [dismissedAnnouncement, setDismissedAnnouncement] = useState<string | null>(null);
 
   const currentLang = i18n.language.substring(0, 2);
-  const announcementMessage = currentLang === 'fr'
-    ? settings.announcementMessageFr || settings.announcementMessageEn
-    : settings.announcementMessageEn || settings.announcementMessageFr;
-  const announcementStart = settings.announcementStartAt
-    ? Date.parse(settings.announcementStartAt)
-    : null;
-  const announcementEnd = settings.announcementEndAt
-    ? Date.parse(settings.announcementEndAt)
-    : null;
+  const announcementSection: AnnouncementSection | undefined =
+    location.pathname === '/cuisine'
+      ? 'dish'
+      : location.pathname === '/produits-alimentaires'
+        ? 'food_product'
+        : undefined;
+  const announcement = announcements.find(
+    (item) => item.section === announcementSection
+  );
+  const announcementMessage = announcement
+    ? currentLang === 'fr'
+      ? announcement.messageFr || announcement.messageEn
+      : announcement.messageEn || announcement.messageFr
+    : '';
+  const announcementStart = announcement?.startAt ? Date.parse(announcement.startAt) : null;
+  const announcementEnd = announcement?.endAt ? Date.parse(announcement.endAt) : null;
   const announcementIsInSchedule =
     (announcementStart === null ||
       (Number.isFinite(announcementStart) && announcementStart <= announcementNow)) &&
     (announcementEnd === null ||
       (Number.isFinite(announcementEnd) && announcementEnd > announcementNow));
-  const announcementKey = [
-    settings.announcementMessageEn,
-    settings.announcementMessageFr,
-    settings.announcementCtaUrl,
-    settings.announcementStartAt || '',
-    settings.announcementEndAt || '',
-  ].join('|');
+  const announcementKey = announcement
+    ? [
+        announcement.section,
+        announcement.messageEn,
+        announcement.messageFr,
+        announcement.ctaUrl,
+        announcement.startAt || '',
+        announcement.endAt || '',
+      ].join('|')
+    : '';
   const showAnnouncement =
-    settings.announcementEnabled &&
+    Boolean(announcement?.isEnabled) &&
     Boolean(announcementMessage.trim()) &&
     announcementIsInSchedule &&
     dismissedAnnouncement !== announcementKey;
-  const announcementCtaLabel = currentLang === 'fr'
-    ? settings.announcementCtaLabelFr || settings.announcementCtaLabelEn
-    : settings.announcementCtaLabelEn || settings.announcementCtaLabelFr;
-  const announcementCtaUrl = settings.announcementCtaUrl.trim();
+  const announcementCtaLabel = announcement
+    ? currentLang === 'fr'
+      ? announcement.ctaLabelFr || announcement.ctaLabelEn
+      : announcement.ctaLabelEn || announcement.ctaLabelFr
+    : '';
+  const announcementCtaUrl = announcement?.ctaUrl.trim() || '';
   const isInternalAnnouncementUrl =
     announcementCtaUrl.startsWith('/') && !announcementCtaUrl.startsWith('//');
   const isExternalAnnouncementUrl = /^https?:\/\/\S+$/i.test(announcementCtaUrl);
@@ -95,6 +114,15 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
+  }, []);
+
+  useEffect(() => {
+    storeAnnouncementService
+      .getAnnouncements()
+      .then(setAnnouncements)
+      .catch((error) => {
+        console.error('Unable to load storefront announcements.', error);
+      });
   }, []);
 
   useEffect(() => {

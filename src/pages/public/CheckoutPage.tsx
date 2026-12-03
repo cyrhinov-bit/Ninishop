@@ -75,11 +75,11 @@ export const CheckoutPage: React.FC = () => {
   const [promoError, setPromoError] = useState<string | null>(null);
 
   // Success view state
-  const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
-  const [whatsappMessage, setWhatsappMessage] = useState<string>('');
-  const [copiedSuccess, setCopiedSuccess] = useState<boolean>(false);
+  const [createdOrders, setCreatedOrders] = useState<Array<{ order: Order; message: string }>>([]);
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
+  const [copyErrorOrderId, setCopyErrorOrderId] = useState<string | null>(null);
 
-  if (items.length === 0 && !createdOrder) {
+  if (items.length === 0 && createdOrders.length === 0) {
     return (
       <div className="max-w-md mx-auto my-20 p-8 text-center bg-white rounded-3xl border border-slate-200">
         <AlertCircle className="w-12 h-12 text-orange-600 mx-auto mb-4" />
@@ -124,17 +124,19 @@ export const CheckoutPage: React.FC = () => {
 
     try {
       // 1. Certified order creation in database
-      const order = await orderService.createOrder(
+      const orders = await orderService.createOrders(
         items,
         customer,
         isFrench ? 'fr' : 'en',
         appliedPromo?.code ?? null
       );
 
-      // 2. Generate WhatsApp message
-      const msg = whatsappService.generateOrderMessage(order, isFrench);
-      setWhatsappMessage(msg);
-      setCreatedOrder(order);
+      // 2. Generate one WhatsApp message for each section order
+      const ordersWithMessages = orders.map((order) => ({
+        order,
+        message: whatsappService.generateOrderMessage(order, isFrench),
+      }));
+      setCreatedOrders(ordersWithMessages);
 
       try {
         setSavedCustomerProfile(saveCustomerProfile(customer));
@@ -147,12 +149,15 @@ export const CheckoutPage: React.FC = () => {
       // 3. Clear shopping cart
       clearCart();
 
-      // 4. Try opening WhatsApp automatically
-      const waUrl = whatsappService.buildWhatsAppUrl(order.whatsapp_number_used, msg);
-      try {
-        window.open(waUrl, '_blank');
-      } catch {
-        // Handled gracefully in UI
+      // Avoid opening multiple tabs automatically for a mixed cart.
+      if (ordersWithMessages.length === 1) {
+        const { order, message } = ordersWithMessages[0];
+        const waUrl = whatsappService.buildWhatsAppUrl(order.whatsapp_number_used, message);
+        try {
+          window.open(waUrl, '_blank');
+        } catch {
+          // Handled gracefully in UI
+        }
       }
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Error creating order');
@@ -177,11 +182,16 @@ export const CheckoutPage: React.FC = () => {
 
   const finalEstimatedTotal = Math.max(0, subtotalCents - (appliedPromo?.discountCents || 0));
 
-  const handleCopyMessage = () => {
-    if (!whatsappMessage) return;
-    navigator.clipboard.writeText(whatsappMessage);
-    setCopiedSuccess(true);
-    setTimeout(() => setCopiedSuccess(false), 2500);
+  const handleCopyMessage = async (orderId: string, message: string) => {
+    setCopyErrorOrderId(null);
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopiedOrderId(orderId);
+      setTimeout(() => setCopiedOrderId(null), 2500);
+    } catch (error) {
+      console.error('Unable to copy the WhatsApp message.', error);
+      setCopyErrorOrderId(orderId);
+    }
   };
 
   const handleClearSavedProfile = () => {
@@ -196,16 +206,7 @@ export const CheckoutPage: React.FC = () => {
   };
 
   // SUCCESS SCREEN: When order is recorded and ready for WhatsApp sending
-  if (createdOrder) {
-    const waUrl = whatsappService.buildWhatsAppUrl(
-      createdOrder.whatsapp_number_used,
-      whatsappMessage
-    );
-    const waWebUrl = whatsappService.buildWhatsAppWebUrl(
-      createdOrder.whatsapp_number_used,
-      whatsappMessage
-    );
-
+  if (createdOrders.length > 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12 flex-1 w-full">
         <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xl space-y-8">
@@ -219,7 +220,11 @@ export const CheckoutPage: React.FC = () => {
               {t('checkout.success_title')}
             </h1>
             <p className="text-sm text-slate-600 max-w-lg mx-auto">
-              {t('checkout.success_desc', { orderNumber: createdOrder.order_number })}
+              {createdOrders.length === 1
+                ? t('checkout.success_desc', { orderNumber: createdOrders[0].order.order_number })
+                : isFrench
+                  ? 'Votre panier contenait les deux sections. Deux commandes distinctes ont été créées et doivent être envoyées à leurs équipes respectives.'
+                  : 'Your cart contained both sections. Two separate orders were created for their respective teams.'}
             </p>
             {profileStorageError === 'save' && (
               <p className="text-xs text-amber-700" role="status">
@@ -228,9 +233,6 @@ export const CheckoutPage: React.FC = () => {
                   : 'Your order is recorded, but your details could not be saved on this device.'}
               </p>
             )}
-            <div className="inline-block px-4 py-1.5 rounded-full bg-slate-900 text-white font-mono text-xs font-bold shadow-sm">
-              {createdOrder.order_number}
-            </div>
           </div>
 
           {/* Important Clarity Notice */}
@@ -245,59 +247,97 @@ export const CheckoutPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Primary Action Buttons */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => orderService.markWhatsAppOpened(createdOrder.id)}
-              className="py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition transform hover:-translate-y-0.5"
-            >
-              <MessageCircle className="w-5 h-5" />
-              <span>{t('checkout.open_whatsapp')}</span>
-            </a>
+          {createdOrders.length > 1 && (
+            <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
+              {isFrench
+                ? 'Ouvrez chaque commande séparément et appuyez sur « Envoyer » dans WhatsApp.'
+                : 'Open each order separately and press “Send” in WhatsApp.'}
+            </p>
+          )}
 
-            <a
-              href={waWebUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => orderService.markWhatsAppOpened(createdOrder.id)}
-              className="py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-sm flex items-center justify-center space-x-2 shadow-sm transition"
-            >
-              <ExternalLink className="w-5 h-5" />
-              <span>{t('checkout.open_web')}</span>
-            </a>
-          </div>
+          {createdOrders.map(({ order, message }) => {
+            const isDishOrder = order.order_type === 'dish';
+            const sectionLabel = isDishOrder
+              ? (isFrench ? 'Cuisine' : 'Dishes')
+              : (isFrench ? 'Marché Africain' : 'African Market');
+            const waUrl = whatsappService.buildWhatsAppUrl(order.whatsapp_number_used, message);
+            const waWebUrl = whatsappService.buildWhatsAppWebUrl(order.whatsapp_number_used, message);
 
-          {/* Message Preview and Copy Button */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-slate-700">
-                {isFrench ? 'Texte Prérempli du Message' : 'Pre-filled WhatsApp Message'}
-              </span>
-              <button
-                onClick={handleCopyMessage}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
-              >
-                {copiedSuccess ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{isFrench ? 'Copié !' : 'Copied!'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{t('checkout.copy_message')}</span>
-                  </>
-                )}
-              </button>
-            </div>
+            return (
+              <section key={order.id} className="space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">
+                      {sectionLabel}
+                    </span>
+                    <h2 className="font-mono text-sm font-black text-slate-900">
+                      {order.order_number}
+                    </h2>
+                  </div>
+                  <span className="text-sm font-black text-slate-900">
+                    {formatCurrency(order.estimated_total_cents)}
+                  </span>
+                </div>
 
-            <pre className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap font-mono leading-relaxed max-h-60 overflow-y-auto">
-              {whatsappMessage}
-            </pre>
-          </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => orderService.markWhatsAppOpened(order.id)}
+                    className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>{t('checkout.open_whatsapp')}</span>
+                  </a>
+
+                  <a
+                    href={waWebUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => orderService.markWhatsAppOpened(order.id)}
+                    className="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs flex items-center justify-center space-x-2 shadow-sm transition"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>{t('checkout.open_web')}</span>
+                  </a>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-700">
+                      {isFrench ? 'Message prérempli' : 'Pre-filled WhatsApp message'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyMessage(order.id, message)}
+                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+                    >
+                      {copiedOrderId === order.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>{isFrench ? 'Copié !' : 'Copied!'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>{t('checkout.copy_message')}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {copyErrorOrderId === order.id && (
+                    <p role="status" className="text-[10px] font-semibold text-rose-700">
+                      {isFrench ? 'Impossible de copier le message.' : 'Unable to copy the message.'}
+                    </p>
+                  )}
+                  <pre className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap font-mono leading-relaxed max-h-60 overflow-y-auto">
+                    {message}
+                  </pre>
+                </div>
+              </section>
+            );
+          })}
 
           {/* Footer Back to Home Button */}
           <div className="text-center pt-4 border-t border-slate-100">
