@@ -80,16 +80,16 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
     <div id="catalog-section" className="py-6 scroll-mt-24">
       
       {/* Control Bar: Items Count & Sorting */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-6 border-b border-slate-200 gap-4">
+      <div className={`flex flex-col sm:flex-row sm:items-end justify-between pb-6 gap-4 ${productType === 'dish' ? 'border-b border-cuisine-gold/40' : 'border-b border-slate-200'}`}>
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h2 className={`text-xl sm:text-2xl font-black tracking-tight ${productType === 'dish' ? 'text-cuisine-gold-light' : 'text-slate-900'}`}>
             {productType === 'dish'
               ? isFrench ? 'Nos plats à commander' : 'Dishes to order'
               : productType === 'food_product'
                 ? isFrench ? 'Marché Africain' : 'African Market'
                 : isFrench ? 'Catalogue des Produits' : 'Curated Catalog'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className={`text-xs sm:text-sm mt-0.5 ${productType === 'dish' ? 'text-[#d9c99a]' : 'text-slate-500'}`}>
             {filteredAndSortedProducts.length} {isFrench ? 'articles disponibles' : 'items available'}
           </p>
         </div>
@@ -110,17 +110,25 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
                 placeholder={productType === 'dish'
                   ? isFrench ? 'Rechercher un plat...' : 'Search dishes...'
                   : isFrench ? 'Rechercher un produit...' : 'Search products...'}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm shadow-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                className={`w-full rounded-xl border py-2 pl-9 pr-3 text-sm shadow-sm outline-none transition ${
+                  productType === 'dish'
+                    ? 'border-cuisine-gold/50 bg-[#173d2a] text-[#fff4cf] placeholder:text-[#d9c99a] focus:border-cuisine-gold-light focus:ring-2 focus:ring-cuisine-gold-light/30'
+                    : 'border-slate-200 bg-white text-slate-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200'
+                }`}
               />
             </label>
           )}
-          <div className="flex items-center space-x-2 bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm">
-            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+          <div className={`flex items-center space-x-2 px-3 py-2 rounded-xl border text-xs font-semibold shadow-sm ${
+            productType === 'dish'
+              ? 'border-cuisine-gold/50 bg-[#173d2a] text-[#fff4cf]'
+              : 'border-slate-200 bg-white text-slate-700'
+          }`}>
+            <ArrowUpDown className={`w-3.5 h-3.5 ${productType === 'dish' ? 'text-cuisine-gold-light' : 'text-slate-400'}`} />
             <span>{isFrench ? 'Trier par :' : 'Sort by:'}</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer"
+              className={`bg-transparent font-bold focus:outline-none cursor-pointer ${productType === 'dish' ? 'text-[#fff4cf]' : 'text-slate-900'}`}
             >
               <option value="featured">{isFrench ? 'Mis en avant' : 'Featured'}</option>
               <option value="price-asc">{isFrench ? 'Prix : Moins cher' : 'Price: Low to High'}</option>

@@ -51,7 +51,13 @@ export const StorePage: React.FC<StorePageProps> = ({ productType }) => {
   const carouselSlides = [...slides, ...featuredProductSlides];
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div
+      className={`flex flex-col min-h-screen ${
+        productType === 'dish'
+          ? 'bg-[linear-gradient(135deg,#102e20_0%,#173d2a_55%,#54101a_100%)] text-[#fff4cf]'
+          : 'bg-slate-50'
+      }`}
+    >
       
       {/* 1. Hero Carousel (Top of the store directly below Header) */}
       {!slidesLoading && carouselSlides.length > 0 && (
@@ -70,7 +76,7 @@ export const StorePage: React.FC<StorePageProps> = ({ productType }) => {
         <section className="pt-2">
           {categoriesLoading ? (
             <div className="flex items-center space-x-2 py-4 text-xs text-slate-400">
-              <Loader2 className="w-4 h-4 animate-spin text-orange-600" />
+              <Loader2 className={`w-4 h-4 animate-spin ${productType === 'dish' ? 'text-cuisine-gold' : 'text-orange-600'}`} />
               <span>{isFrench ? 'Chargement des catégories...' : 'Loading categories...'}</span>
             </div>
           ) : (
@@ -78,6 +84,7 @@ export const StorePage: React.FC<StorePageProps> = ({ productType }) => {
               categories={categories}
               selectedCategorySlug={selectedCategorySlug}
               onSelectCategory={setSelectedCategorySlug}
+              productType={productType}
             />
           )}
         </section>
@@ -86,8 +93,8 @@ export const StorePage: React.FC<StorePageProps> = ({ productType }) => {
         <section>
           {productsLoading ? (
             <div className="py-20 text-center flex flex-col items-center justify-center space-y-3">
-              <Loader2 className="w-8 h-8 animate-spin text-orange-600" />
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <Loader2 className={`w-8 h-8 animate-spin ${productType === 'dish' ? 'text-cuisine-gold' : 'text-orange-600'}`} />
+              <p className={`text-xs font-bold uppercase tracking-wider ${productType === 'dish' ? 'text-cuisine-gold-light' : 'text-slate-500'}`}>
                 {isFrench ? 'Chargement du catalogue...' : 'Loading collection...'}
               </p>
             </div>

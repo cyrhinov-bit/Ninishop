@@ -32,6 +32,14 @@ export default {
           800: '#9a3412',
           900: '#7c2d12',
         },
+        cuisine: {
+          gold: '#d89a22',
+          'gold-light': '#f6c95f',
+          green: '#2f6b45',
+          'green-dark': '#102e20',
+          wine: '#6d1724',
+          'wine-dark': '#54101a',
+        },
         whatsapp: {
           DEFAULT: '#25D366',
           hover: '#20BA56',

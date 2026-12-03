@@ -6,8 +6,8 @@ import { Product } from '../../types/product';
 import { formatCurrency } from '../../utils/currency';
 import { isProductLowStock, isProductOutOfStock } from '../../utils/stock';
 import { useCart } from '../../context/CartContext';
-import dishIcon from '../../../assets/dish.jpeg';
-import marketIcon from '../../../assets/market.jpeg';
+import dishIcon from '../../../assets/dishes.jpeg';
+import marketIcon from '../../../assets/afmark.jpeg';
 
 interface ProductCardProps {
   product: Product;
@@ -48,7 +48,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   return (
-    <div className="group relative bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-xl hover:border-slate-300 transition-all duration-300 flex flex-col h-full">
+    <div className={`group relative rounded-2xl overflow-hidden transition-all duration-300 flex flex-col h-full ${
+      product.product_type === 'dish'
+        ? 'bg-[#173d2a] border border-cuisine-gold/45 shadow-[0_12px_35px_rgba(84,16,26,0.28)] hover:border-cuisine-gold-light hover:shadow-[0_16px_40px_rgba(216,154,34,0.18)]'
+        : 'bg-white border border-slate-200 hover:shadow-xl hover:border-slate-300'
+    }`}>
       
       {/* Product Image Container */}
       <Link to={`/product/${product.slug}`} className="relative block aspect-square bg-slate-100 overflow-hidden">
@@ -105,32 +109,36 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               src={productTypeIcon}
               alt=""
               aria-hidden="true"
-              className="h-10 w-10 shrink-0 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-orange-200 motion-reduce:animate-none animate-[spin_6s_linear_infinite]"
+              className={`h-10 w-10 shrink-0 rounded-full border-2 border-white object-cover shadow-md motion-reduce:animate-none animate-[spin_6s_linear_infinite] ${
+                product.product_type === 'dish' ? 'ring-2 ring-cuisine-gold-light' : 'ring-2 ring-orange-200'
+              }`}
             />
-            <h4 className="min-w-0 text-sm sm:text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
+            <h4 className={`min-w-0 text-sm sm:text-base font-bold transition-colors line-clamp-1 ${
+              product.product_type === 'dish' ? 'text-[#fff4cf] group-hover:text-cuisine-gold-light' : 'text-slate-900 group-hover:text-orange-600'
+            }`}>
               {title}
             </h4>
           </Link>
 
           {/* Short Description */}
           {shortDesc && (
-            <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+            <p className={`text-xs mt-1 line-clamp-2 leading-relaxed ${product.product_type === 'dish' ? 'text-[#d9c99a]' : 'text-slate-500'}`}>
               {shortDesc}
             </p>
           )}
 
           {/* Variants info preview */}
           {product.variants && product.variants.length > 0 && (
-            <div className="mt-2 text-[11px] font-medium text-slate-400">
+            <div className={`mt-2 text-[11px] font-medium ${product.product_type === 'dish' ? 'text-[#d9c99a]' : 'text-slate-400'}`}>
               {product.variants.length} {isFrench ? 'options disponibles' : 'options available'}
             </div>
           )}
         </div>
 
         {/* Price and Add Button */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <div className={`mt-4 pt-3 flex items-center justify-between ${product.product_type === 'dish' ? 'border-t border-cuisine-gold/25' : 'border-t border-slate-100'}`}>
           <div className="flex flex-col">
-            <span className="text-base sm:text-lg font-black text-slate-900">
+            <span className={`text-base sm:text-lg font-black ${product.product_type === 'dish' ? 'text-cuisine-gold-light' : 'text-slate-900'}`}>
               {formatCurrency(product.base_price_cents)}
             </span>
             {hasDiscount && (

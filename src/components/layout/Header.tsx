@@ -8,13 +8,12 @@ import {
   X, 
   Download,
   MessageCircle,
-  ShieldCheck
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import { normalizeWhatsAppNumber } from '../../utils/currency';
-import dishIcon from '../../../assets/dish.jpeg';
-import marketIcon from '../../../assets/market.jpeg';
+import dishIcon from '../../../assets/dishes.jpeg';
+import marketIcon from '../../../assets/afmark.jpeg';
 
 interface DeferredInstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -91,29 +90,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
 
   return (
     <>
-      {/* Top Banner Notice: US Market & Direct WhatsApp Ordering */}
-      <div className="bg-slate-900 text-slate-300 text-xs py-1.5 px-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span>
-              {currentLang === 'fr' 
-                ? '🇺🇸 Boutique USA • Commandes directes WhatsApp sans paiement en ligne' 
-                : '🇺🇸 US Store • Direct WhatsApp Ordering • No online payment needed'}
-            </span>
-          </div>
-          <div className="hidden md:flex items-center space-x-4 text-slate-400">
-            <span className="flex items-center space-x-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>100% Verified Quality</span>
-            </span>
-            <span>USD ($)</span>
-          </div>
-        </div>
-      </div>
+      <div
+        aria-hidden="true"
+        className="h-8 w-full shrink-0 bg-[#102e20]"
+      />
 
       {/* Main Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 transition-all">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-cuisine-green-dark transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20">
             
@@ -142,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
                   className={({ isActive }) =>
                     `px-3.5 py-2 text-sm font-semibold rounded-lg transition ${
                       isActive
-                        ? 'bg-orange-50 text-orange-700'
+                        ? 'bg-cuisine-gold-light/30 text-cuisine-green-dark ring-1 ring-cuisine-gold-light'
                         : 'text-slate-700 hover:text-orange-600 hover:bg-slate-50'
                     }`
                   }
@@ -244,7 +227,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
             className={({ isActive }) =>
               `flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-bold transition ${
                 isActive
-                  ? 'bg-orange-50 text-orange-700 ring-1 ring-orange-200'
+                  ? 'bg-cuisine-gold-light/30 text-cuisine-green-dark ring-1 ring-cuisine-gold'
                   : 'text-slate-700 hover:bg-slate-50'
               }`
             }
@@ -253,7 +236,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
               src={dishIcon}
               alt=""
               aria-hidden="true"
-              className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-orange-300"
+              className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-cuisine-gold"
             />
             <span className="whitespace-nowrap">{t('nav.cuisine')}</span>
           </NavLink>
