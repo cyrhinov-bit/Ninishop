@@ -142,3 +142,9 @@ Access via **Settings** (`/admin/settings`).
   - **Critical**: This number receives all customer orders submitted on the website.
   - Test the number using the built-in "Test WhatsApp Link" button.
 - **Default Currency & Language**: Configured for USD ($) with English primary and French secondary.
+- **Storefront Announcement**:
+  - Enable or disable the announcement strip above the storefront navigation.
+  - Enter a message in English and/or French; if one translation is empty, the other is used.
+  - Optionally add a bilingual button label and an internal path or `http(s)` link.
+  - Set optional start and end dates to schedule the announcement. The end date must be later than the start date.
+  - The strip uses the store's dark green and gold colors and can be dismissed by visitors until they reload the page.

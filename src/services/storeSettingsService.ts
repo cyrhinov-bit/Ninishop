@@ -11,6 +11,14 @@ export interface StoreSettings {
   defaultCurrency: string;
   carouselAutoplay: boolean;
   carouselIntervalMs: number;
+  announcementEnabled: boolean;
+  announcementMessageEn: string;
+  announcementMessageFr: string;
+  announcementCtaLabelEn: string;
+  announcementCtaLabelFr: string;
+  announcementCtaUrl: string;
+  announcementStartAt: string | null;
+  announcementEndAt: string | null;
 }
 
 /**
@@ -27,6 +35,14 @@ const DEFAULT_SETTINGS: StoreSettings = {
   defaultCurrency: 'USD',
   carouselAutoplay: true,
   carouselIntervalMs: 5000,
+  announcementEnabled: false,
+  announcementMessageEn: '',
+  announcementMessageFr: '',
+  announcementCtaLabelEn: '',
+  announcementCtaLabelFr: '',
+  announcementCtaUrl: '',
+  announcementStartAt: null,
+  announcementEndAt: null,
 };
 
 export const DEFAULT_STORE_SETTINGS = DEFAULT_SETTINGS;
@@ -55,6 +71,14 @@ export const storeSettingsService = {
       defaultCurrency: data.default_currency || 'USD',
       carouselAutoplay: data.carousel_autoplay,
       carouselIntervalMs: data.carousel_interval_ms,
+      announcementEnabled: data.announcement_enabled,
+      announcementMessageEn: data.announcement_message_en,
+      announcementMessageFr: data.announcement_message_fr,
+      announcementCtaLabelEn: data.announcement_cta_label_en,
+      announcementCtaLabelFr: data.announcement_cta_label_fr,
+      announcementCtaUrl: data.announcement_cta_url,
+      announcementStartAt: data.announcement_start_at,
+      announcementEndAt: data.announcement_end_at,
     };
   },
 
@@ -86,6 +110,14 @@ export const storeSettingsService = {
       default_currency: 'USD',
       carousel_autoplay: normalizedSettings.carouselAutoplay,
       carousel_interval_ms: normalizedSettings.carouselIntervalMs,
+      announcement_enabled: normalizedSettings.announcementEnabled,
+      announcement_message_en: normalizedSettings.announcementMessageEn,
+      announcement_message_fr: normalizedSettings.announcementMessageFr,
+      announcement_cta_label_en: normalizedSettings.announcementCtaLabelEn,
+      announcement_cta_label_fr: normalizedSettings.announcementCtaLabelFr,
+      announcement_cta_url: normalizedSettings.announcementCtaUrl,
+      announcement_start_at: normalizedSettings.announcementStartAt,
+      announcement_end_at: normalizedSettings.announcementEndAt,
     };
 
     const { error } = existing?.id

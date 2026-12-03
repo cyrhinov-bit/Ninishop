@@ -33,8 +33,46 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const [installPrompt, setInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
   const [isAppInstalled, setIsAppInstalled] = useState(false);
   const [installMessage, setInstallMessage] = useState('');
+  const [announcementNow, setAnnouncementNow] = useState(Date.now());
+  const [dismissedAnnouncement, setDismissedAnnouncement] = useState<string | null>(null);
 
   const currentLang = i18n.language.substring(0, 2);
+  const announcementMessage = currentLang === 'fr'
+    ? settings.announcementMessageFr || settings.announcementMessageEn
+    : settings.announcementMessageEn || settings.announcementMessageFr;
+  const announcementStart = settings.announcementStartAt
+    ? Date.parse(settings.announcementStartAt)
+    : null;
+  const announcementEnd = settings.announcementEndAt
+    ? Date.parse(settings.announcementEndAt)
+    : null;
+  const announcementIsInSchedule =
+    (announcementStart === null ||
+      (Number.isFinite(announcementStart) && announcementStart <= announcementNow)) &&
+    (announcementEnd === null ||
+      (Number.isFinite(announcementEnd) && announcementEnd > announcementNow));
+  const announcementKey = [
+    settings.announcementMessageEn,
+    settings.announcementMessageFr,
+    settings.announcementCtaUrl,
+    settings.announcementStartAt || '',
+    settings.announcementEndAt || '',
+  ].join('|');
+  const showAnnouncement =
+    settings.announcementEnabled &&
+    Boolean(announcementMessage.trim()) &&
+    announcementIsInSchedule &&
+    dismissedAnnouncement !== announcementKey;
+  const announcementCtaLabel = currentLang === 'fr'
+    ? settings.announcementCtaLabelFr || settings.announcementCtaLabelEn
+    : settings.announcementCtaLabelEn || settings.announcementCtaLabelFr;
+  const announcementCtaUrl = settings.announcementCtaUrl.trim();
+  const isInternalAnnouncementUrl =
+    announcementCtaUrl.startsWith('/') && !announcementCtaUrl.startsWith('//');
+  const isExternalAnnouncementUrl = /^https?:\/\/\S+$/i.test(announcementCtaUrl);
+  const showAnnouncementCta =
+    Boolean(announcementCtaLabel) &&
+    (isInternalAnnouncementUrl || isExternalAnnouncementUrl);
 
   useEffect(() => {
     const isStandalone =
@@ -57,6 +95,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setAnnouncementNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const handleInstallClick = async () => {
@@ -90,10 +133,42 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
 
   return (
     <>
-      <div
-        aria-hidden="true"
-        className="h-8 w-full shrink-0 bg-[#102e20]"
-      />
+      {showAnnouncement && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="relative flex w-full flex-wrap items-center justify-center gap-3 bg-[#102e20] px-10 py-2 text-center text-sm font-semibold text-[#f6c95f]"
+        >
+          <span className="max-w-full break-words">{announcementMessage}</span>
+          {showAnnouncementCta && (
+            isInternalAnnouncementUrl ? (
+              <Link
+                to={announcementCtaUrl}
+                className="shrink-0 rounded-lg bg-orange-600 px-3 py-1 text-xs font-bold text-white transition hover:bg-orange-700"
+              >
+                {announcementCtaLabel}
+              </Link>
+            ) : (
+              <a
+                href={announcementCtaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 rounded-lg bg-orange-600 px-3 py-1 text-xs font-bold text-white transition hover:bg-orange-700"
+              >
+                {announcementCtaLabel}
+              </a>
+            )
+          )}
+          <button
+            type="button"
+            onClick={() => setDismissedAnnouncement(announcementKey)}
+            aria-label={currentLang === 'fr' ? 'Fermer l’annonce' : 'Dismiss announcement'}
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-[#f6c95f] transition hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Main Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-cuisine-green-dark transition-all">

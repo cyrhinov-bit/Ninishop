@@ -21,6 +21,14 @@ export interface Database {
           default_currency: string
           carousel_autoplay: boolean
           carousel_interval_ms: number
+          announcement_enabled: boolean
+          announcement_message_en: string
+          announcement_message_fr: string
+          announcement_cta_label_en: string
+          announcement_cta_label_fr: string
+          announcement_cta_url: string
+          announcement_start_at: string | null
+          announcement_end_at: string | null
           created_at: string
           updated_at: string
         }
