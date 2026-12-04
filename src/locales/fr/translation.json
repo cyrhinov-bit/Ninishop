@@ -30,6 +30,8 @@
     "shop_now": "Acheter maintenant",
     "discover": "Découvrir",
     "view_product": "Voir le produit",
+    "available": "Disponible",
+    "unavailable": "Indisponible",
     "in_stock": "En stock",
     "out_of_stock": "Rupture de stock",
     "low_stock": "Stock faible",

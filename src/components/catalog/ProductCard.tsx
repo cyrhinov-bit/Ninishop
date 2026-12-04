@@ -83,11 +83,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <span
             className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
               isOutOfStock
-                ? 'bg-slate-800 text-white'
+                ? 'bg-red-600 text-white'
                 : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
             }`}
           >
-            {isOutOfStock ? t('common.out_of_stock') : t('common.in_stock')}
+            {product.product_type === 'dish'
+              ? t(isOutOfStock ? 'common.unavailable' : 'common.available')
+              : t(isOutOfStock ? 'common.out_of_stock' : 'common.in_stock')}
           </span>
         </div>
 
