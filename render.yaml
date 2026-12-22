@@ -15,7 +15,5 @@ services:
         sync: false
       - key: VITE_STORE_NAME
         sync: false
-      - key: VITE_DEFAULT_WHATSAPP_NUMBER
-        sync: false
       - key: VITE_DEFAULT_CURRENCY
         sync: false

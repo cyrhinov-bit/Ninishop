@@ -20,9 +20,13 @@ export interface ProductVariant {
   option_value_fr: string;
   price_override_cents?: number;
   stock_quantity: number;
+  /** Optional shipping weight override, in the product's weight_unit. */
+  weight?: number | null;
   image_url?: string;
   is_active: boolean;
 }
+
+export type WeightUnit = 'lb' | 'oz' | 'kg' | 'g';
 
 export interface ProductImage {
   id: string;
@@ -55,6 +59,9 @@ export interface Product {
   track_inventory: boolean;
   is_in_stock: boolean;
   low_stock_threshold: number;
+  /** Shipping weight of one unit (required to quote shipping). */
+  weight?: number | null;
+  weight_unit?: WeightUnit;
   images: ProductImage[];
   variants: ProductVariant[];
   created_at: string;

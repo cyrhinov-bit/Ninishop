@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
-  MessageCircle, 
+  Truck,
+  ChevronRight,
   Store, 
   Sliders, 
   Megaphone,
@@ -16,7 +17,7 @@ import {
   StoreAnnouncement,
   storeAnnouncementService,
 } from '../../services/storeAnnouncementService';
-import { cleanPhoneNumber, normalizeWhatsAppNumber } from '../../utils/currency';
+import { Link } from 'react-router-dom';
 import { getErrorMessage } from '../../utils/errors';
 
 const toDateTimeInputValue = (value: string | null): string => {
@@ -288,54 +289,6 @@ export const AdminSettingsPage: React.FC = () => {
     setErrorMessage(null);
     if (!settings) return;
 
-    const cleanNum = normalizeWhatsAppNumber(
-      settings.whatsappNumber,
-      settings.whatsappCountryCode
-    );
-    if (
-      cleanPhoneNumber(settings.whatsappCountryCode).length === 0 ||
-      cleanNum.length < 10 ||
-      cleanNum.length > 15
-    ) {
-      setErrorMessage(
-        isFrench
-          ? 'Saisissez un numéro WhatsApp valide (10 à 15 chiffres) et son indicatif international.'
-          : 'Enter a valid WhatsApp number (10 to 15 digits) and its international country code.'
-      );
-      return;
-    }
-
-    const destinations = [
-      {
-        number: settings.whatsappDishNumber,
-        countryCode: settings.whatsappDishCountryCode,
-        name: isFrench ? 'Cuisine' : 'Dishes',
-      },
-      {
-        number: settings.whatsappFoodProductNumber,
-        countryCode: settings.whatsappFoodProductCountryCode,
-        name: isFrench ? 'Marché africain' : 'African Market',
-      },
-    ];
-    for (const destination of destinations) {
-      const normalizedNumber = normalizeWhatsAppNumber(
-        destination.number,
-        destination.countryCode
-      );
-      if (
-        cleanPhoneNumber(destination.countryCode).length === 0 ||
-        normalizedNumber.length < 10 ||
-        normalizedNumber.length > 15
-      ) {
-        setErrorMessage(
-          isFrench
-            ? `Saisissez un numéro WhatsApp valide (10 à 15 chiffres) pour ${destination.name}.`
-            : `Enter a valid WhatsApp number (10 to 15 digits) for ${destination.name}.`
-        );
-        return;
-      }
-    }
-
     for (const announcement of announcementsReady ? announcements : []) {
       if (!announcement.isEnabled) continue;
 
@@ -394,10 +347,7 @@ export const AdminSettingsPage: React.FC = () => {
 
     setSaving(true);
     try {
-      const updatedSettings = await storeSettingsService.updateSettings({
-        ...settings,
-        whatsappNumber: cleanNum,
-      });
+      const updatedSettings = await storeSettingsService.updateSettings(settings);
       if (announcementsReady) {
         await storeAnnouncementService.saveAnnouncements(announcements);
       }
@@ -420,7 +370,7 @@ export const AdminSettingsPage: React.FC = () => {
     return (
       <AdminLayout
         title={isFrench ? 'Paramètres de la Boutique' : 'Store Settings'}
-        subtitle={isFrench ? 'Configurez le numéro WhatsApp récepteur et les options globales' : 'Configure destination WhatsApp number, store defaults, and hero speed'}
+        subtitle={isFrench ? 'Identité de la boutique, carrousel et annonces' : 'Store identity, carousel and announcements'}
       >
         {loadingSettings ? (
           <div className="py-16 text-center text-sm font-semibold text-slate-500">
@@ -435,23 +385,10 @@ export const AdminSettingsPage: React.FC = () => {
     );
   }
 
-  const previewClean = normalizeWhatsAppNumber(
-    settings.whatsappNumber,
-    settings.whatsappCountryCode
-  );
-  const previewDishClean = normalizeWhatsAppNumber(
-    settings.whatsappDishNumber,
-    settings.whatsappDishCountryCode
-  );
-  const previewFoodProductClean = normalizeWhatsAppNumber(
-    settings.whatsappFoodProductNumber,
-    settings.whatsappFoodProductCountryCode
-  );
-
   return (
     <AdminLayout
       title={isFrench ? 'Paramètres de la Boutique' : 'Store Settings'}
-      subtitle={isFrench ? 'Configurez le numéro WhatsApp récepteur et les options globales' : 'Configure destination WhatsApp number, store defaults, and hero speed'}
+      subtitle={isFrench ? 'Identité de la boutique, carrousel et annonces' : 'Store identity, carousel and announcements'}
     >
       {errorMessage && (
         <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
@@ -460,181 +397,33 @@ export const AdminSettingsPage: React.FC = () => {
       )}
       <form onSubmit={handleSubmit} className="max-w-4xl space-y-8">
         
-        {/* Section 1: WhatsApp Commerce Settings (CORE FEATURE) */}
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
-            <MessageCircle className="w-5 h-5 text-emerald-600" />
-            <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
-              {isFrench ? '1. Configuration Commandes WhatsApp' : '1. WhatsApp Commerce Configuration'}
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {isFrench ? 'WhatsApp général de la boutique *' : 'General store WhatsApp contact *'}
-              </label>
-              <input
-                type="text"
-                required
-                value={settings.whatsappNumber}
-                onChange={(e) => updateSettings({ whatsappNumber: e.target.value })}
-                placeholder="15551234567"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-              />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                {isFrench ? 'Contact utilisé dans l’en-tête et le pied de page :' : 'Contact shown in the store header and footer:'}{' '}
-                <code className="text-emerald-600 font-bold">https://wa.me/{previewClean}</code>
+        {/* Payments & shipping are configured on their own page */}
+        <Link
+          to="/admin/shipping/settings"
+          className="flex items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:border-orange-300 transition"
+        >
+          <span className="flex items-center gap-3">
+            <Truck className="w-5 h-5 text-orange-600" />
+            <span>
+              <span className="block text-sm font-black text-slate-900">
+                {isFrench ? 'Paiement & livraison' : 'Payments & shipping'}
               </span>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Country Code
-              </label>
-              <input
-                type="text"
-                value={settings.whatsappCountryCode}
-                onChange={(e) => updateSettings({ whatsappCountryCode: e.target.value })}
-                placeholder="+1"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-4 border-t border-slate-100 pt-5">
-            <div>
-              <h4 className="text-xs font-black text-slate-900">
-                {isFrench ? 'Destinations des commandes' : 'Order destinations'}
-              </h4>
-              <p className="mt-1 text-[10px] text-slate-500">
+              <span className="block text-xs text-slate-500">
                 {isFrench
-                  ? 'Les commandes Cuisine et Marché africain sont envoyées à des numéros distincts. Un panier mixte crée deux commandes.'
-                  : 'Dishes and African Market orders go to separate numbers. A mixed cart creates two orders.'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
-                <h5 className="text-xs font-black text-slate-800">
-                  {isFrench ? 'Cuisine (Dishes)' : 'Dishes'}
-                </h5>
-                <div>
-                  <label className="mb-1 block text-[10px] font-bold text-slate-600">
-                    {isFrench ? 'Numéro WhatsApp *' : 'WhatsApp number *'}
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={settings.whatsappDishNumber}
-                    onChange={(e) => updateSettings({ whatsappDishNumber: e.target.value })}
-                    placeholder="5551234567"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[10px] font-bold text-slate-600">
-                    {isFrench ? 'Indicatif international *' : 'International country code *'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={settings.whatsappDishCountryCode}
-                    onChange={(e) => updateSettings({ whatsappDishCountryCode: e.target.value })}
-                    placeholder="+1"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-                <p className="text-[10px] text-slate-500">
-                  wa.me/<span className="font-bold text-emerald-700">{previewDishClean}</span>
-                </p>
-              </div>
-
-              <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
-                <h5 className="text-xs font-black text-slate-800">
-                  {isFrench ? 'Marché Africain' : 'African Market'}
-                </h5>
-                <div>
-                  <label className="mb-1 block text-[10px] font-bold text-slate-600">
-                    {isFrench ? 'Numéro WhatsApp *' : 'WhatsApp number *'}
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={settings.whatsappFoodProductNumber}
-                    onChange={(e) => updateSettings({ whatsappFoodProductNumber: e.target.value })}
-                    placeholder="5551234567"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[10px] font-bold text-slate-600">
-                    {isFrench ? 'Indicatif international *' : 'International country code *'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={settings.whatsappFoodProductCountryCode}
-                    onChange={(e) => updateSettings({ whatsappFoodProductCountryCode: e.target.value })}
-                    placeholder="+1"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-                <p className="text-[10px] text-slate-500">
-                  wa.me/<span className="font-bold text-emerald-700">{previewFoodProductClean}</span>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Bilingual Intro Text */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Default Intro Text (English)
-              </label>
-              <input
-                type="text"
-                value={settings.whatsappIntroEn}
-                onChange={(e) => updateSettings({ whatsappIntroEn: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Texte d'introduction (Français)
-              </label>
-              <input
-                type="text"
-                value={settings.whatsappIntroFr}
-                onChange={(e) => updateSettings({ whatsappIntroFr: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium"
-              />
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <label className="flex items-center space-x-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={settings.enableWhatsappOrders}
-                onChange={(e) => updateSettings({ enableWhatsappOrders: e.target.checked })}
-                className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
-              />
-              <span className="text-xs font-bold text-slate-800">
-                {isFrench ? 'Autoriser les commandes WhatsApp' : 'Enable WhatsApp checkout on store'}
+                  ? 'Adresse d’expédition, transporteurs UPS / USPS / FedEx, cartons, test des connexions Stripe et Shippo.'
+                  : 'Ship-from address, UPS / USPS / FedEx carriers, boxes, Stripe and Shippo connection test.'}
               </span>
-            </label>
-          </div>
-        </div>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </Link>
 
         {/* Section 2: General Store & Currency */}
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
           <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
             <Store className="w-5 h-5 text-orange-600" />
             <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
-              {isFrench ? '2. Identité de la Boutique & Devise' : '2. Store Identity & Currency'}
+              {isFrench ? '1. Identité de la Boutique & Devise' : '1. Store Identity & Currency'}
             </h3>
           </div>
 
@@ -672,7 +461,7 @@ export const AdminSettingsPage: React.FC = () => {
           <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
             <Sliders className="w-5 h-5 text-amber-600" />
             <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
-              {isFrench ? '3. Paramètres du Carrousel Vedette' : '3. Hero Carousel Parameters'}
+              {isFrench ? '2. Paramètres du Carrousel Vedette' : '2. Hero Carousel Parameters'}
             </h3>
           </div>
 
@@ -713,7 +502,7 @@ export const AdminSettingsPage: React.FC = () => {
           <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
             <Megaphone className="w-5 h-5 text-cuisine-gold" />
             <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
-              {isFrench ? '4. Annonces par section' : '4. Section Announcements'}
+              {isFrench ? '3. Annonces par section' : '3. Section Announcements'}
             </h3>
           </div>
           <p className="text-xs text-slate-500">

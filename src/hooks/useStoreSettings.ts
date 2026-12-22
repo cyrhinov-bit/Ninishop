@@ -6,7 +6,7 @@ import {
 } from '../services/storeSettingsService';
 
 /**
- * Loads the public store configuration (WhatsApp number, carousel timing...)
+ * Loads the public store configuration (store name, carousel timing...)
  * from Supabase. Defaults are only used while the request is in flight.
  */
 export function useStoreSettings() {

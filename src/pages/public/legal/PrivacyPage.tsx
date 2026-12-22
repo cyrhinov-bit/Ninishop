@@ -32,19 +32,19 @@ export const PrivacyPage: React.FC = () => {
             </h2>
             <p>
               {isFrench
-                ? 'Nous collectons uniquement les informations strictement nécessaires à la livraison de vos colis : Nom, Prénom, Numéro de téléphone (pour WhatsApp), Adresse email (optionnelle), et Adresse postale aux États-Unis.'
-                : 'We collect only the information strictly necessary to process and ship your packages: First Name, Last Name, WhatsApp Phone Number, Email (optional), and US Postal Shipping Address.'}
+                ? 'Nous collectons uniquement les informations strictement nécessaires à la livraison de vos colis : Nom, Prénom, Numéro de téléphone (exigé par les transporteurs), Adresse email (confirmation et suivi de commande), et Adresse postale aux États-Unis. L’adresse est transmise à notre prestataire d’expédition (Shippo) et au transporteur choisi uniquement pour livrer votre colis.'
+                : 'We collect only the information strictly necessary to process and ship your packages: First Name, Last Name, Phone Number (required by carriers), Email (order confirmation and tracking), and US Postal Shipping Address. Your address is shared with our shipping provider (Shippo) and the selected carrier solely to deliver your package.'}
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-slate-900">
-              {isFrench ? '2. Absence Totale de Données Bancaires' : '2. Zero Payment Data Collection'}
+              {isFrench ? '2. Données Bancaires' : '2. Payment Data'}
             </h2>
             <p>
               {isFrench
-                ? 'A Côté ne collecte, ne stocke et ne transmet aucun numéro de carte de crédit, compte bancaire ou code CVV sur ses serveurs. Aucun système de paiement automatisé n’est relié à notre base de données.'
-                : 'A Côté never collects, stores, or processes credit card numbers, bank credentials, or security codes on our infrastructure. No online payment gateways are integrated.'}
+                ? 'Les paiements sont traités par Stripe, certifié PCI-DSS. Vos numéros de carte et codes CVV sont saisis sur la page sécurisée de Stripe et ne transitent jamais par nos serveurs. Nous conservons seulement le statut du paiement, son montant et sa référence Stripe.'
+                : 'Payments are processed by Stripe, a PCI-DSS certified provider. Card numbers and security codes are entered on Stripe’s secure page and never pass through our servers. We only keep the payment status, amount and Stripe reference.'}
             </p>
           </section>
 

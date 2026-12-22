@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType 
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { AdminGuard } from './components/admin/AdminGuard';
+import { AccountGuard } from './components/account/AccountGuard';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 
@@ -13,6 +14,15 @@ import { ProductDetailPage } from './pages/public/ProductDetailPage';
 import { SearchPage } from './pages/public/SearchPage';
 import { CartPage } from './pages/public/CartPage';
 import { CheckoutPage } from './pages/public/CheckoutPage';
+import { CheckoutSuccessPage } from './pages/public/CheckoutSuccessPage';
+
+// Customer Account Pages
+import { LoginPage } from './pages/account/LoginPage';
+import { RegisterPage } from './pages/account/RegisterPage';
+import { ForgotPasswordPage } from './pages/account/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/account/ResetPasswordPage';
+import { AccountPage } from './pages/account/AccountPage';
+import { AccountOrderPage } from './pages/account/AccountOrderPage';
 
 // Public Legal Pages
 import { TermsPage } from './pages/public/legal/TermsPage';
@@ -33,6 +43,8 @@ import { AdminMediaPage } from './pages/admin/AdminMediaPage';
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { AdminShippingPage } from './pages/admin/AdminShippingPage';
+import { AdminShippingSettingsPage } from './pages/admin/AdminShippingSettingsPage';
 import { AdminContentOverviewPage } from './pages/admin/AdminContentOverviewPage';
 import { AdminPromotionsPage } from './pages/admin/AdminPromotionsPage';
 
@@ -73,6 +85,15 @@ export default function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+
+              {/* Customer Accounts */}
+              <Route path="/account/login" element={<LoginPage />} />
+              <Route path="/account/register" element={<RegisterPage />} />
+              <Route path="/account/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/account/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/account" element={<AccountGuard><AccountPage /></AccountGuard>} />
+              <Route path="/account/orders/:id" element={<AccountGuard><AccountOrderPage /></AccountGuard>} />
 
               {/* Informative & Legal Pages */}
               <Route path="/terms" element={<TermsPage />} />
@@ -185,6 +206,22 @@ export default function App() {
                 element={
                   <AdminGuard>
                     <AdminAnalyticsPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/shipping"
+                element={
+                  <AdminGuard>
+                    <AdminShippingPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/shipping/settings"
+                element={
+                  <AdminGuard>
+                    <AdminShippingSettingsPage />
                   </AdminGuard>
                 }
               />

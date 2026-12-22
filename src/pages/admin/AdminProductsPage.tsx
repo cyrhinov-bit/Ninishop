@@ -259,6 +259,12 @@ export const AdminProductsPage: React.FC = () => {
                               </span>
                             )}
                           </div>
+                          {!(p.weight && Number(p.weight) > 0) && (
+                            <span className="mt-1 inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold" title={isFrench ? 'Les frais de livraison ne peuvent pas être calculés' : 'Shipping cannot be quoted'}>
+                              <AlertTriangle className="w-3 h-3" />
+                              <span>{isFrench ? 'Poids manquant' : 'No weight'}</span>
+                            </span>
+                          )}
                         </td>
 
                         {/* Status Toggle */}

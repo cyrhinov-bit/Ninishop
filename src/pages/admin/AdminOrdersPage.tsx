@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  Search,
-  Clock,
-  CheckCircle,
-  Truck,
-  ArrowUpRight,
-  Package,
-  Calendar
-} from 'lucide-react';
+import { Search, ArrowUpRight, Package, Calendar } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { orderService } from '../../services/orderService';
-import { Order, OrderStatus } from '../../types/order';
+import { Order, OrderStatus, PaymentStatus, ShippingStatus } from '../../types/order';
+import {
+  orderStatusClass,
+  orderStatusLabel,
+  paymentStatusClass,
+  paymentStatusLabel,
+  shippingStatusClass,
+  shippingStatusLabel,
+} from '../../components/account/orderStatus';
+
+const ORDER_STATUSES: OrderStatus[] = ['pending_payment', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'pending_confirmation'];
+const PAYMENT_STATUSES: PaymentStatus[] = ['unpaid', 'processing', 'paid', 'failed', 'expired', 'refunded', 'partially_refunded'];
+const SHIPPING_STATUSES: ShippingStatus[] = [
+  'not_started', 'purchasing', 'label_created', 'pre_transit', 'in_transit', 'out_for_delivery',
+  'delivered', 'exception', 'failed_delivery', 'returned', 'cancelled', 'action_required', 'needs_review',
+];
 import { formatCurrency } from '../../utils/currency';
 
 export const AdminOrdersPage: React.FC = () => {
@@ -21,6 +28,11 @@ export const AdminOrdersPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [paymentFilter, setPaymentFilter] = useState<string>('all');
+  const [shippingFilter, setShippingFilter] = useState<string>('all');
+  const [carrierFilter, setCarrierFilter] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   const isFrench = i18n.language.startsWith('fr');
 
@@ -39,67 +51,33 @@ export const AdminOrdersPage: React.FC = () => {
     loadOrders();
   }, []);
 
-  const filteredOrders = orders.filter((o) => {
-    const matchesSearch =
-      o.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      o.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      o.customer_phone.includes(searchTerm) ||
-      (o.customer_email && o.customer_email.toLowerCase().includes(searchTerm.toLowerCase()));
+  const carriers = [...new Set(orders.map((o) => o.shipping_carrier).filter((c): c is string => Boolean(c)))];
 
-    if (statusFilter === 'all') return matchesSearch;
-    return matchesSearch && o.status === statusFilter;
+  const filteredOrders = orders.filter((o) => {
+    const term = searchTerm.toLowerCase();
+    const matchesSearch =
+      o.order_number.toLowerCase().includes(term) ||
+      o.customer_name.toLowerCase().includes(term) ||
+      o.customer_phone.includes(searchTerm) ||
+      (o.tracking_number ?? '').toLowerCase().includes(term) ||
+      (o.customer_email && o.customer_email.toLowerCase().includes(term));
+    if (!matchesSearch) return false;
+    if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+    if (paymentFilter !== 'all' && o.payment_status !== paymentFilter) return false;
+    if (shippingFilter !== 'all' && o.shipping_status !== shippingFilter) return false;
+    if (carrierFilter !== 'all' && o.shipping_carrier !== carrierFilter) return false;
+    const created = new Date(o.created_at).getTime();
+    if (dateFrom && created < new Date(`${dateFrom}T00:00:00`).getTime()) return false;
+    if (dateTo && created > new Date(`${dateTo}T23:59:59`).getTime()) return false;
+    return true;
   });
 
-  const getStatusBadge = (status: OrderStatus) => {
-    switch (status) {
-      case 'pending_confirmation':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 flex items-center space-x-1">
-            <Clock className="w-3 h-3" />
-            <span>{isFrench ? 'À confirmer' : 'Pending Confirmation'}</span>
-          </span>
-        );
-      case 'confirmed':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 flex items-center space-x-1">
-            <CheckCircle className="w-3 h-3" />
-            <span>{isFrench ? 'Confirmée' : 'Confirmed'}</span>
-          </span>
-        );
-      case 'processing':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
-            {isFrench ? 'En traitement' : 'Processing'}
-          </span>
-        );
-      case 'shipped':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1">
-            <Truck className="w-3 h-3" />
-            <span>{isFrench ? 'Expédiée' : 'Shipped'}</span>
-          </span>
-        );
-      case 'delivered':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-200 text-emerald-900">
-            {isFrench ? 'Livrée' : 'Delivered'}
-          </span>
-        );
-      case 'cancelled':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
-            {isFrench ? 'Annulée' : 'Cancelled'}
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
+  const selectClass = 'bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none';
 
   return (
     <AdminLayout
       title={isFrench ? 'Gestion des Commandes' : 'Orders Management'}
-      subtitle={isFrench ? 'Suivez, confirmez et expédiez les commandes transmises via WhatsApp' : 'Track, confirm, and fulfill orders received via WhatsApp'}
+      subtitle={isFrench ? 'Paiements Stripe, étiquettes Shippo et suivi des colis' : 'Stripe payments, Shippo labels and package tracking'}
     >
       <div className="space-y-6">
 
@@ -116,21 +94,25 @@ export const AdminOrdersPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center space-x-2 w-full sm:w-auto">
-            <span className="text-xs font-semibold text-slate-500">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none"
-            >
-              <option value="all">{isFrench ? 'Tous les statuts' : 'All Statuses'}</option>
-              <option value="pending_confirmation">{isFrench ? 'À confirmer' : 'Pending Confirmation'}</option>
-              <option value="confirmed">{isFrench ? 'Confirmées' : 'Confirmed'}</option>
-              <option value="processing">{isFrench ? 'En traitement' : 'Processing'}</option>
-              <option value="shipped">{isFrench ? 'Expédiées' : 'Shipped'}</option>
-              <option value="delivered">{isFrench ? 'Livrées' : 'Delivered'}</option>
-              <option value="cancelled">{isFrench ? 'Annulées' : 'Cancelled'}</option>
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select aria-label={isFrench ? 'Statut' : 'Status'} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectClass}>
+              <option value="all">{isFrench ? 'Tous les statuts' : 'All statuses'}</option>
+              {ORDER_STATUSES.map((st) => <option key={st} value={st}>{orderStatusLabel(st, isFrench)}</option>)}
             </select>
+            <select aria-label={isFrench ? 'Paiement' : 'Payment'} value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} className={selectClass}>
+              <option value="all">{isFrench ? 'Tous les paiements' : 'All payments'}</option>
+              {PAYMENT_STATUSES.map((st) => <option key={st} value={st}>{paymentStatusLabel(st, isFrench)}</option>)}
+            </select>
+            <select aria-label={isFrench ? 'Livraison' : 'Shipping'} value={shippingFilter} onChange={(e) => setShippingFilter(e.target.value)} className={selectClass}>
+              <option value="all">{isFrench ? 'Toutes les livraisons' : 'All shipping'}</option>
+              {SHIPPING_STATUSES.map((st) => <option key={st} value={st}>{shippingStatusLabel(st, isFrench)}</option>)}
+            </select>
+            <select aria-label={isFrench ? 'Transporteur' : 'Carrier'} value={carrierFilter} onChange={(e) => setCarrierFilter(e.target.value)} className={selectClass}>
+              <option value="all">{isFrench ? 'Tous transporteurs' : 'All carriers'}</option>
+              {carriers.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <input type="date" aria-label={isFrench ? 'Du' : 'From'} value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className={selectClass} />
+            <input type="date" aria-label={isFrench ? 'Au' : 'To'} value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={selectClass} />
           </div>
         </div>
 
@@ -143,7 +125,7 @@ export const AdminOrdersPage: React.FC = () => {
                   <th className="py-3.5 px-6">{isFrench ? 'Commande' : 'Order'}</th>
                   <th className="py-3.5 px-6">{isFrench ? 'Client' : 'Customer'}</th>
                   <th className="py-3.5 px-6">{isFrench ? 'Articles' : 'Items'}</th>
-                  <th className="py-3.5 px-6">{isFrench ? 'Total Estimé' : 'Estimated Total'}</th>
+                  <th className="py-3.5 px-6">Total</th>
                   <th className="py-3.5 px-6">{isFrench ? 'Statut' : 'Status'}</th>
                   <th className="py-3.5 px-6">{isFrench ? 'Date' : 'Date'}</th>
                   <th className="py-3.5 px-6 text-right">Action</th>
@@ -199,7 +181,13 @@ export const AdminOrdersPage: React.FC = () => {
 
                       {/* Status */}
                       <td className="py-3.5 px-6">
-                        {getStatusBadge(order.status)}
+                        <div className="flex flex-col items-start gap-1">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${orderStatusClass(order.status)}`}>{orderStatusLabel(order.status, isFrench)}</span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${paymentStatusClass(order.payment_status)}`}>{paymentStatusLabel(order.payment_status, isFrench)}</span>
+                          {order.shipping_status !== 'not_started' && (
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${shippingStatusClass(order.shipping_status)}`}>{shippingStatusLabel(order.shipping_status, isFrench)}</span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Date */}

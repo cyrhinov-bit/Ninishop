@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ShoppingBag,
-  Clock,
-  CheckCircle,
   Truck,
   AlertTriangle,
   DollarSign,
@@ -18,6 +16,7 @@ import { productService } from '../../services/productService';
 import { Order } from '../../types/order';
 import { Product } from '../../types/product';
 import { formatCurrency } from '../../utils/currency';
+import { orderStatusClass, orderStatusLabel } from '../../components/account/orderStatus';
 import { isProductLowStock, isProductOutOfStock } from '../../utils/stock';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -49,11 +48,14 @@ export const AdminDashboardPage: React.FC = () => {
 
   // Compute real metrics
   const totalOrders = orders.length;
-  const pendingOrders = orders.filter((o) => o.status === 'pending_confirmation');
+  // Paid orders waiting for the label / shipment.
+  const toShipOrders = orders.filter((o) => o.payment_status === 'paid' && ['confirmed', 'processing'].includes(o.status));
+  // Paid orders whose label failed or whose purchase outcome is unknown.
+  const attentionOrders = orders.filter((o) => o.shipping_status === 'action_required' || o.shipping_status === 'needs_review');
 
-  // Strict financial calculation: estimated total order value (not declared as collected payment)
-  const totalEstimatedValueCents = orders
-    .filter((o) => o.status !== 'cancelled')
+  // Collected revenue: only orders paid through Stripe (net of refunds is shown in Analytics).
+  const paidRevenueCents = orders
+    .filter((o) => o.payment_status === 'paid' || o.payment_status === 'partially_refunded')
     .reduce((sum, o) => sum + o.estimated_total_cents, 0);
 
   const lowStockProducts = products.filter(isProductLowStock);
@@ -61,56 +63,16 @@ export const AdminDashboardPage: React.FC = () => {
 
   const recentOrders = orders.slice(0, 5);
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'pending_confirmation':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 flex items-center space-x-1">
-            <Clock className="w-3 h-3" />
-            <span>{isFrench ? 'À confirmer' : 'Pending Confirmation'}</span>
-          </span>
-        );
-      case 'confirmed':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 flex items-center space-x-1">
-            <CheckCircle className="w-3 h-3" />
-            <span>{isFrench ? 'Confirmée' : 'Confirmed'}</span>
-          </span>
-        );
-      case 'processing':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
-            {isFrench ? 'Traitement' : 'Processing'}
-          </span>
-        );
-      case 'shipped':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1">
-            <Truck className="w-3 h-3" />
-            <span>{isFrench ? 'Expédiée' : 'Shipped'}</span>
-          </span>
-        );
-      case 'delivered':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-200 text-emerald-900">
-            {isFrench ? 'Livrée' : 'Delivered'}
-          </span>
-        );
-      case 'cancelled':
-        return (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
-            {isFrench ? 'Annulée' : 'Cancelled'}
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
+  const getStatusBadge = (status: Order['status']) => (
+    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${orderStatusClass(status)}`}>
+      {orderStatusLabel(status, isFrench)}
+    </span>
+  );
 
   return (
     <AdminLayout
       title={isFrench ? 'Tableau de Bord & Activité' : 'Store Dashboard'}
-      subtitle={isFrench ? 'Aperçu en temps réel des commandes WhatsApp et de l’activité' : 'Real-time overview of incoming WhatsApp orders and inventory status'}
+      subtitle={isFrench ? 'Paiements, expéditions et stock en un coup d’œil' : 'Payments, shipments and stock at a glance'}
       actionButton={
         <Link
           to="/admin/products/new"
@@ -136,7 +98,7 @@ export const AdminDashboardPage: React.FC = () => {
                 {loading ? '...' : totalOrders}
               </span>
               <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-                {pendingOrders.length} {isFrench ? 'en attente de confirmation' : 'pending confirmation'}
+                {toShipOrders.length} {isFrench ? 'payée(s) à expédier' : 'paid, to ship'}
               </span>
             </div>
             <div className="p-3.5 rounded-2xl bg-orange-50 text-orange-600">
@@ -144,35 +106,35 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Card 2: Pending Confirmation Alert */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
+          {/* Card 2: Shipping problems */}
+          <Link to="/admin/orders" className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-rose-300 transition">
             <div>
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                {isFrench ? 'À Confirmer (WhatsApp)' : 'Action Required'}
+                {isFrench ? 'Étiquettes à traiter' : 'Labels needing action'}
               </span>
-              <span className="text-2xl sm:text-3xl font-black text-amber-600 mt-1 block">
-                {loading ? '...' : pendingOrders.length}
+              <span className={`text-2xl sm:text-3xl font-black mt-1 block ${attentionOrders.length > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                {loading ? '...' : attentionOrders.length}
               </span>
               <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-                {isFrench ? 'En attente de votre validation' : 'Awaiting admin validation'}
+                {isFrench ? 'Payées mais étiquette non achetée' : 'Paid but no label bought'}
               </span>
             </div>
-            <div className="p-3.5 rounded-2xl bg-amber-50 text-amber-600">
-              <Clock className="w-6 h-6" />
+            <div className="p-3.5 rounded-2xl bg-rose-50 text-rose-600">
+              <Truck className="w-6 h-6" />
             </div>
-          </div>
+          </Link>
 
-          {/* Card 3: Estimated Order Value (STRICTLY REQUIRED: never declare as collected cash) */}
+          {/* Card 3: Collected revenue (Stripe-confirmed payments only) */}
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
             <div>
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                {isFrench ? 'Valeur Estimée des Commandes' : 'Estimated Orders Value'}
+                {isFrench ? 'Ventes encaissées' : 'Collected sales'}
               </span>
               <span className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 block">
-                {loading ? '...' : formatCurrency(totalEstimatedValueCents)}
+                {loading ? '...' : formatCurrency(paidRevenueCents)}
               </span>
               <span className="text-[10px] text-slate-400 font-semibold mt-1 block">
-                USD ($) • {isFrench ? 'Montant estimé non encaissé' : 'Estimated non-collected'}
+                USD ($) • {isFrench ? 'Paiements confirmés par Stripe' : 'Payments confirmed by Stripe'}
               </span>
             </div>
             <div className="p-3.5 rounded-2xl bg-emerald-50 text-emerald-600">
@@ -205,10 +167,10 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="p-6 border-b border-slate-100 flex items-center justify-between">
             <div>
               <h2 className="text-base font-black text-slate-900 tracking-tight">
-                {isFrench ? 'Commandes Récentes' : 'Recent WhatsApp Orders'}
+                {isFrench ? 'Commandes Récentes' : 'Recent Orders'}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                {isFrench ? 'Dernières commandes enregistrées sur la boutique' : 'Latest orders submitted through WhatsApp checkout'}
+                {isFrench ? 'Dernières commandes enregistrées sur la boutique' : 'Latest orders placed on the store'}
               </p>
             </div>
             <Link
@@ -227,7 +189,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <th className="py-3 px-6">{isFrench ? 'N° Commande' : 'Order #'}</th>
                   <th className="py-3 px-6">{isFrench ? 'Client' : 'Customer'}</th>
                   <th className="py-3 px-6">{isFrench ? 'Téléphone' : 'Phone'}</th>
-                  <th className="py-3 px-6">{isFrench ? 'Montant Estimé' : 'Estimated Total'}</th>
+                  <th className="py-3 px-6">Total</th>
                   <th className="py-3 px-6">{isFrench ? 'Statut' : 'Status'}</th>
                   <th className="py-3 px-6 text-right">Action</th>
                 </tr>

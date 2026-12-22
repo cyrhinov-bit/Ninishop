@@ -1,10 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useStoreSettings } from '../../hooks/useStoreSettings';
-import { normalizeWhatsAppNumber } from '../../utils/currency';
 import {
-  MessageCircle,
+  CreditCard,
+  UserRound,
   ShieldCheck,
   Truck,
   RotateCcw,
@@ -13,7 +12,6 @@ import {
 
 export const Footer: React.FC = () => {
   const { i18n } = useTranslation();
-  const { settings } = useStoreSettings();
   const isFrench = i18n.language.startsWith('fr');
 
   return (
@@ -37,14 +35,14 @@ export const Footer: React.FC = () => {
 
           <div className="flex items-start space-x-3">
             <div className="p-2.5 rounded-xl bg-slate-800 text-emerald-400">
-              <MessageCircle className="w-6 h-6" />
+              <CreditCard className="w-6 h-6" />
             </div>
             <div>
               <h4 className="text-sm font-bold text-white">
-                {isFrench ? 'Commandes WhatsApp Directes' : 'Direct WhatsApp Orders'}
+                {isFrench ? 'Paiement Sécurisé' : 'Secure Checkout'}
               </h4>
               <p className="text-xs text-slate-400 mt-1">
-                {isFrench ? 'Pas de carte bancaire, contact personnalisé' : 'No credit card needed, instant human support'}
+                {isFrench ? 'Carte bancaire via Stripe, suivi UPS, USPS et FedEx' : 'Card payment by Stripe, UPS, USPS and FedEx tracking'}
               </p>
             </div>
           </div>
@@ -95,8 +93,8 @@ export const Footer: React.FC = () => {
             </div>
             <p className="text-sm text-slate-400 leading-relaxed">
               {isFrench
-                ? 'Votre boutique e-commerce moderne pour les États-Unis. Commandez en toute simplicité directement via WhatsApp.'
-                : 'Your modern curated e-commerce store for the United States. Order effortlessly with direct WhatsApp assistance.'}
+                ? 'Votre boutique e-commerce moderne pour les États-Unis. Paiement sécurisé et livraison suivie.'
+                : 'Your modern curated e-commerce store for the United States. Secure payment and tracked delivery.'}
             </p>
             <div className="pt-2 text-xs text-slate-500 font-mono">
               Base Currency: USD ($)
@@ -154,22 +152,20 @@ export const Footer: React.FC = () => {
           {/* Contact & Support */}
           <div>
             <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">
-              {isFrench ? 'Assistance Directe' : 'Direct Support'}
+              {isFrench ? 'Mon Compte' : 'My Account'}
             </h3>
             <p className="text-sm text-slate-400 mb-4">
               {isFrench
-                ? 'Une question sur un produit ou une commande ? Contactez-nous directement sur WhatsApp.'
-                : 'Have a question about an item or order? Chat directly with our team on WhatsApp.'}
+                ? 'Retrouvez vos commandes, suivez vos colis et gérez vos adresses.'
+                : 'Find your orders, track your packages and manage your addresses.'}
             </p>
-            <a
-              href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber, settings.whatsappCountryCode)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition shadow-sm"
+            <Link
+              to="/account"
+              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-semibold text-sm transition shadow-sm"
             >
-              <MessageCircle className="w-4 h-4" />
-              <span>WhatsApp Support</span>
-            </a>
+              <UserRound className="w-4 h-4" />
+              <span>{isFrench ? 'Suivre ma commande' : 'Track my order'}</span>
+            </Link>
           </div>
 
         </div>
@@ -182,7 +178,7 @@ export const Footer: React.FC = () => {
           <div className="flex items-center space-x-4">
             <span className="flex items-center space-x-1">
               <Lock className="w-3 h-3 text-slate-600" />
-              <span>Direct WhatsApp Commerce</span>
+              <span>{isFrench ? 'Paiement sécurisé par Stripe' : 'Secure payments by Stripe'}</span>
             </span>
             <Link to="/admin/login" className="hover:text-slate-300 transition underline">
               Admin Portal

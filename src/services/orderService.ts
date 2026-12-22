@@ -1,68 +1,16 @@
 import { supabase } from './supabaseClient';
-import { Order, CustomerInfo, OrderStatus } from '../types/order';
-import { CartItem } from '../context/CartContext';
-
-const toPayload = (cartItems: CartItem[], customer: CustomerInfo, language: 'en' | 'fr', promoCode?: string | null) => ({
-  items: cartItems.map((item) => ({
-    product_id: item.productId,
-    variant_id: item.variantId ?? null,
-    quantity: item.quantity,
-  })),
-  customer: {
-    first_name: customer.firstName,
-    last_name: customer.lastName,
-    phone: customer.phone,
-    email: customer.email ?? null,
-    address_line1: customer.addressLine1,
-    address_line2: customer.addressLine2 ?? null,
-    city: customer.city,
-    state: customer.state,
-    zip_code: customer.zipCode,
-    country: customer.country || 'United States',
-    notes: customer.notes ?? null,
-  },
-  language,
-  promo_code: promoCode ?? null,
-});
+import {
+  Order,
+  OrderHistoryEntry,
+  OrderLogistics,
+  OrderStatus,
+  Payment,
+  Shipment,
+  ShipmentWithOrder,
+  TrackingEvent,
+} from '../types/order';
 
 export const orderService = {
-  /**
-   * Creates an order through the atomic server-side RPC.
-   * The browser never supplies prices, totals or discounts: only product ids,
-   * variant ids and quantities are transmitted. Prices, stock and promotion
-   * discounts are certified inside PostgreSQL.
-   */
-  async createOrders(
-    cartItems: CartItem[],
-    customer: CustomerInfo,
-    language: 'en' | 'fr' = 'en',
-    promoCode?: string | null
-  ): Promise<Order[]> {
-    if (!cartItems || cartItems.length === 0) {
-      throw new Error('Cart cannot be empty when creating an order');
-    }
-
-    const { data, error } = await supabase.rpc('create_public_orders_by_section', {
-      payload: toPayload(cartItems, customer, language, promoCode),
-    });
-
-    if (error) {
-      throw new Error(error.message || 'Unable to register the order. Please try again.');
-    }
-
-    const response = data as unknown as { orders?: Order[] } | null;
-    if (
-      !response ||
-      !Array.isArray(response.orders) ||
-      response.orders.length === 0 ||
-      response.orders.length > 2
-    ) {
-      throw new Error('The order was not confirmed by the server. Please try again.');
-    }
-
-    return response.orders;
-  },
-
   /**
    * Fetches all orders for admin management.
    */
@@ -138,15 +86,47 @@ export const orderService = {
     return true;
   },
 
-  /**
-   * Records that the customer clicked the WhatsApp link.
-   * Wa.me opening is a client-side event and is not proof that the message
-   * was actually sent; this timestamp is therefore informational only.
-   */
-  async markWhatsAppOpened(orderId: string): Promise<void> {
-    const { error } = await supabase.rpc('mark_order_whatsapp_opened', {
-      p_order_id: orderId,
-    });
-    if (error) console.error('Unable to record WhatsApp opening', error.message);
+  /** Admin / customer: payment, shipment and tracking history of an order (RLS applies). */
+  async getOrderLogistics(orderId: string): Promise<OrderLogistics> {
+    const [payments, shipment, history] = await Promise.all([
+      supabase
+        .from('payments')
+        .select('id, status, amount_cents, tax_cents, refunded_cents, currency, payment_method_type, stripe_payment_intent_id, paid_at, created_at, refunds(id, amount_cents, status, reason, created_at)')
+        .eq('order_id', orderId)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('shipments')
+        .select('*, events:tracking_events(id, status, substatus, description, location, event_date)')
+        .eq('order_id', orderId)
+        .maybeSingle(),
+      supabase
+        .from('order_status_history')
+        .select('id, previous_status, new_status, comment, created_at')
+        .eq('order_id', orderId)
+        .order('created_at', { ascending: false }),
+    ]);
+
+    const shipmentRow = shipment.data as (Shipment & { events?: TrackingEvent[] }) | null;
+    if (shipmentRow?.events) {
+      shipmentRow.events.sort(
+        (a, b) => new Date(b.event_date ?? 0).getTime() - new Date(a.event_date ?? 0).getTime()
+      );
+    }
+
+    return {
+      payments: (payments.data ?? []) as unknown as Payment[],
+      shipment: shipmentRow,
+      history: (history.data ?? []) as OrderHistoryEntry[],
+    };
+  },
+
+  /** Admin: all shipments with their order, for the shipping dashboard. */
+  async getAllShipments(): Promise<ShipmentWithOrder[]> {
+    const { data, error } = await supabase
+      .from('shipments')
+      .select('*, order:orders(id, order_number, customer_name, customer_email, shipping_address, estimated_shipping_cents, status)')
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as unknown as ShipmentWithOrder[];
   },
 };

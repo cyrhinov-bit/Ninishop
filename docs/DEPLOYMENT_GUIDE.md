@@ -8,9 +8,9 @@ This guide provides end-to-end instructions for deploying **NiniShop** to produc
 
 - **Frontend**: Vite + React 18 + TypeScript + Tailwind CSS (Single Page Application).
 - **Backend / Database**: Supabase (PostgreSQL 15+ with Row Level Security, Auth, and Storage).
-- **Checkout Model**: **Strict Zero-Online-Payment Policy**.
-  - No Stripe, PayPal, or card processing libraries are used or permitted.
-  - All orders are recorded with initial status `pending_confirmation` and transmitted to WhatsApp (`wa.me`).
+- **Checkout Model**: card payment with **Stripe Checkout** (hosted page, Stripe Tax) and live shipping rates and labels with **Shippo** (USPS, UPS, FedEx).
+  - Server logic runs in **Supabase Edge Functions** (`supabase/functions/`); secret keys never reach the browser.
+  - Setup, secrets, webhooks and the test checklist: see [PAYMENTS_SHIPPING.md](PAYMENTS_SHIPPING.md).
 
 ---
 
@@ -19,7 +19,8 @@ This guide provides end-to-end instructions for deploying **NiniShop** to produc
 1. A **GitHub** account with your NiniShop repository pushed.
 2. A **Supabase** account ([supabase.com](https://supabase.com)).
 3. A **Render** account ([render.com](https://render.com)) or a **Vercel** account ([vercel.com](https://vercel.com)).
-4. An active **WhatsApp Business** or personal WhatsApp phone number for order reception.
+4. A **Stripe** account and a **Shippo** account (start in test mode).
+5. The **Supabase CLI** (`npm i -g supabase` or `npx supabase`) to deploy the Edge Functions.
 
 ---
 
@@ -36,7 +37,7 @@ This guide provides end-to-end instructions for deploying **NiniShop** to produc
 3. Apply every file in `supabase/migrations/` in filename order, starting with `20261130000000_initial_schema.sql`.
 4. Copy each file's entire contents into a new SQL query and click **Run** before moving on to the next file.
    - The initial migration creates the schema and RLS policies; subsequent migrations add order processing, inventory, and settings fixes.
-   - `20261201000000_normalize_whatsapp_destination.sql` applies the configured country code to local WhatsApp numbers and updates existing store settings.
+   - `20261222000001_online_payments_shipping.sql` adds payments, shipments, tracking and shipping settings, and retires the former WhatsApp order functions (old order data is kept).
    - For an existing project, run only migrations that have not already been applied.
 
 ### 3.3 Execute Initial Seed Data
@@ -60,18 +61,35 @@ This guide provides end-to-end instructions for deploying **NiniShop** to produc
 2. Click **Add user** > **Create user**.
 3. Enter your administrator email (e.g., `admin@ninishop.com`) and a strong password.
 4. Confirm user creation.
-5. In the **SQL Editor**, run the following snippet to register this user as an authorized admin (replace with the created user's ID):
+5. Every new user gets the `customer` role automatically. In the **SQL Editor**, promote this user to administrator (replace the email):
    ```sql
-   INSERT INTO admin_users (user_id, email, role)
-   VALUES ('<USER_UUID_FROM_AUTH_USERS>', 'admin@ninishop.com', 'superadmin')
-   ON CONFLICT (user_id) DO NOTHING;
+   UPDATE public.profiles
+   SET role = 'admin'
+   WHERE id = (SELECT id FROM auth.users WHERE email = 'admin@ninishop.com');
    ```
+   Use `'staff'` instead of `'admin'` for team members. Never promote an account from the storefront: only this SQL step grants admin access.
 
 ### 3.6 Retrieve API Credentials
 1. In Supabase, navigate to **Project Settings** > **API**.
 2. Copy the following values:
    - **Project URL** (e.g. `https://xyzproject.supabase.co`)
    - **Project API Keys** > `anon` `public` key
+
+### 3.7 Configure Customer Accounts (Supabase Auth)
+Customers can create an account (email + password) from `/account/register`. Guest checkout keeps working. Configure:
+
+1. **Authentication** > **URL Configuration**:
+   - **Site URL**: the production URL of the store (e.g. `https://www.your-domain.com`).
+   - **Redirect URLs**: add `https://www.your-domain.com/account`, `https://www.your-domain.com/account/reset-password`, and the same two paths on `http://localhost:5173` for local development.
+2. **Authentication** > **Sign In / Providers** > **Email**: keep **Confirm email** enabled, so an account must prove it owns its address.
+3. **Authentication** > **Emails** > **SMTP Settings**: configure a custom SMTP provider (Resend, Brevo, Postmark, SendGrid…). Supabase's built-in email service is only meant for testing: it is heavily rate-limited and may only deliver to your project team's addresses, so customers would not receive confirmation or password-reset emails.
+4. Optionally translate the **Confirm signup** and **Reset password** templates under **Authentication** > **Emails** > **Templates**.
+
+What the migration `20261222000000_customer_accounts.sql` sets up:
+- `orders.user_id`: filled automatically when a signed-in customer places an order (guest orders stay `NULL`).
+- `customer_addresses`: saved addresses, one default per account.
+- RLS: a customer can only read their own orders and manage their own addresses; order status changes stay admin-only.
+- `update_my_profile` (name and phone only, never the role) and `delete_my_account` (removes the account, profile and addresses; orders are kept with `user_id = NULL`; refused for admin/staff accounts).
 
 ---
 
@@ -92,7 +110,6 @@ Before the first build, add these environment variables to the `ninishop` servic
 | `VITE_SUPABASE_URL` | Your Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Your Supabase anonymous/public key (never use the `service_role` key) |
 | `VITE_STORE_NAME` | Store display name, for example `NiniShop` |
-| `VITE_DEFAULT_WHATSAPP_NUMBER` | WhatsApp number in international format without `+` |
 | `VITE_DEFAULT_CURRENCY` | Store currency, for example `USD` |
 
 These are Vite build-time variables, so set them before triggering a deploy. Then select **Manual Deploy** > **Deploy latest commit** if the initial build ran before configuration was complete.
@@ -123,7 +140,6 @@ In the **Environment Variables** section of the import flow, add:
 | :--- | :--- | :--- |
 | `VITE_SUPABASE_URL` | Your Supabase project URL | `https://your-project.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | Your Supabase anonymous public key | `eyJhbGciOi...` |
-| `VITE_DEFAULT_WHATSAPP_NUMBER` | Administrator WhatsApp number (E.164 without `+`) | `15551234567` |
 | `VITE_STORE_NAME` | Display store name | `NiniShop` |
 | `VITE_DEFAULT_CURRENCY` | Store currency | `USD` |
 
@@ -182,10 +198,11 @@ Perform this end-to-end sanity check on your production URL:
 3. **Cart & Checkout**:
    - Navigate to `/cart` and click "Proceed to Checkout".
    - Fill in a valid US delivery address.
-   - Verify that **NO credit card form** appears, and the "Order via WhatsApp" banner is prominent.
-   - Click **Submit Order & Open WhatsApp**.
-   - Verify the browser opens `https://wa.me/...` with the correctly formatted English/French order message.
+   - Click **Show shipping methods** and pick a rate.
+   - Click **Pay by card**: the browser opens the Stripe Checkout page (test card `4242 4242 4242 4242`).
+   - After payment, the confirmation page shows the order as paid.
 4. **Admin Dashboard**:
    - Navigate to `/admin` and log in with your credentials.
-   - Check the **Orders** section: verify that the newly submitted test order appears with status `pending_confirmation`.
-   - Open the order details and test the **Chat on WhatsApp** and **Send Tracking via WhatsApp** buttons.
+   - Check the **Orders** section: the test order is `confirmed`/paid, then `processing` once the Shippo label is bought.
+   - Open the order details: label download, tracking link, refund and void actions are available.
+   - Run the full checklist in [PAYMENTS_SHIPPING.md](PAYMENTS_SHIPPING.md#8-tests-en-mode-test-obligatoires-avant-la-production).

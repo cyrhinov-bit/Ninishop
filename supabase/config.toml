@@ -413,3 +413,11 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Webhooks are called by Stripe / Shippo, which do not send a Supabase JWT.
+# They are protected by the Stripe signature and the Shippo URL token instead.
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.shippo-webhook]
+verify_jwt = false

@@ -36,12 +36,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     e.stopPropagation();
     if (isOutOfStock) return;
 
-    // If product has variants, add the first active variant by default
-    const defaultVariant =
-      product.variants?.find(
-        (v) => v.is_active && (!product.track_inventory || v.stock_quantity > 0)
-      ) || product.variants?.[0];
-    addItem(product, 1, defaultVariant);
+    // If product has variants, add the first orderable variant by default
+    const hasVariants = (product.variants?.length ?? 0) > 0;
+    const defaultVariant = product.variants?.find(
+      (v) => v.is_active && (!product.track_inventory || v.stock_quantity > 0)
+    );
+    if (hasVariants && !defaultVariant) return;
+
+    // addItem refuses unavailable items and caps the quantity to the stock.
+    if (!addItem(product, 1, defaultVariant)) return;
 
     setAddedAnimation(true);
     setTimeout(() => setAddedAnimation(false), 1500);

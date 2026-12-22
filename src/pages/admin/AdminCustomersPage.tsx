@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, Phone, Mail, MapPin, ShoppingBag, MessageCircle } from 'lucide-react';
+import { Search, Phone, Mail, MapPin, ShoppingBag } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { orderService } from '../../services/orderService';
 import { formatCurrency, cleanPhoneNumber } from '../../utils/currency';
@@ -91,7 +91,7 @@ export const AdminCustomersPage: React.FC = () => {
   return (
     <AdminLayout
       title={isFrench ? 'Répertoire des Clients' : 'Customers Directory'}
-      subtitle={isFrench ? 'Clients ayant validé des commandes sur la boutique' : 'Customers who have placed orders via WhatsApp'}
+      subtitle={isFrench ? 'Clients ayant validé des commandes sur la boutique' : 'Customers who have placed orders on the store'}
     >
       <div className="space-y-6">
         
@@ -123,7 +123,7 @@ export const AdminCustomersPage: React.FC = () => {
                   <th className="py-3.5 px-6">{isFrench ? 'Localisation' : 'Location'}</th>
                   <th className="py-3.5 px-6">{isFrench ? 'Commandes' : 'Orders Count'}</th>
                   <th className="py-3.5 px-6">{isFrench ? 'Total Estimé' : 'Estimated Spent'}</th>
-                  <th className="py-3.5 px-6 text-right">WhatsApp</th>
+                  <th className="py-3.5 px-6 text-right">Contact</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -142,7 +142,6 @@ export const AdminCustomersPage: React.FC = () => {
                 ) : (
                   filteredCustomers.map((cust) => {
                     const cleanPhone = cleanPhoneNumber(cust.phone);
-                    const waUrl = `https://wa.me/${cleanPhone}`;
 
                     return (
                       <tr key={cleanPhone} className="hover:bg-slate-50/70 transition">
@@ -183,15 +182,23 @@ export const AdminCustomersPage: React.FC = () => {
                         </td>
 
                         <td className="py-3.5 px-6 text-right">
-                          <a
-                            href={waUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold transition"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>Chat</span>
-                          </a>
+                          {cust.email ? (
+                            <a
+                              href={`mailto:${cust.email}`}
+                              className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-orange-50 text-orange-700 hover:bg-orange-100 font-bold transition"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              <span>Email</span>
+                            </a>
+                          ) : (
+                            <a
+                              href={`tel:${cust.phone}`}
+                              className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold transition"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>{isFrench ? 'Appeler' : 'Call'}</span>
+                            </a>
+                          )}
                         </td>
 
                       </tr>

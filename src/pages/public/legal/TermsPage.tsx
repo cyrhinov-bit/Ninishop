@@ -24,17 +24,17 @@ export const TermsPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Notice: No online payments */}
+        {/* Notice: secure online payment */}
         <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 text-xs text-orange-900 leading-relaxed flex items-start space-x-3">
           <ShieldCheck className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
           <div>
             <span className="font-bold block mb-0.5">
-              {isFrench ? 'Modèle de Commande Directe WhatsApp sans Paiement en Ligne' : 'Direct WhatsApp Commerce Model'}
+              {isFrench ? 'Paiement en ligne sécurisé' : 'Secure online payment'}
             </span>
             <span>
               {isFrench
-                ? 'A Côté fonctionne exclusivement selon un processus de commande assistée via WhatsApp. Aucune donnée de carte bancaire n’est collectée, saisie ou traitée sur ce site web.'
-                : 'A Côté operates exclusively under an assisted WhatsApp ordering workflow. No credit card information is collected, stored, or processed on this website.'}
+                ? 'Le paiement est traité par Stripe, prestataire certifié PCI-DSS, sur sa page de paiement sécurisée. A Côté ne reçoit ni ne conserve jamais vos numéros de carte bancaire.'
+                : 'Payment is processed by Stripe, a PCI-DSS certified provider, on its secure checkout page. A Côté never receives or stores your card numbers.'}
             </span>
           </div>
         </div>
@@ -58,19 +58,19 @@ export const TermsPage: React.FC = () => {
             </h2>
             <p>
               {isFrench
-                ? 'Tous les prix des articles sont exprimés en Dollars Américains (USD – $). Les frais de livraison et les éventuelles taxes applicables selon l’État de destination sont calculés et confirmés avec l’administrateur lors de l’échange WhatsApp préalable à l’expédition.'
-                : 'All product prices are quoted in United States Dollars (USD – $). Shipping charges and any state-level sales taxes are confirmed directly with our customer support during the WhatsApp review before dispatch.'}
+                ? 'Tous les prix des articles sont exprimés en Dollars Américains (USD – $), hors taxes. Les frais de livraison sont calculés en temps réel selon le transporteur et le service choisis. Les taxes de vente applicables selon l’adresse de livraison sont calculées automatiquement sur la page de paiement, avant validation.'
+                : 'All product prices are quoted in United States Dollars (USD – $), before tax. Shipping charges are calculated in real time for the carrier and service you choose. Applicable sales tax for your shipping address is calculated automatically on the payment page, before you confirm.'}
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-slate-900">
-              {isFrench ? '3. Processus de Commande via WhatsApp' : '3. WhatsApp Order Confirmation'}
+              {isFrench ? '3. Processus de Commande' : '3. Order Process'}
             </h2>
             <p>
               {isFrench
-                ? 'Le client sélectionne ses articles, renseigne son adresse de livraison sur le site puis transmet sa commande sur WhatsApp. Une commande n’est considérée comme définitive qu’après validation réciproque des disponibilités de stock par notre équipe commerciale.'
-                : 'Customers add items to cart, enter shipping details, and transmit their order via WhatsApp. An order is deemed formally confirmed only upon mutual agreement on item availability and fulfillment timeline.'}
+                ? 'Le client sélectionne ses articles, renseigne son adresse de livraison, choisit un mode de livraison puis paie par carte sur la page sécurisée Stripe. La commande est définitive dès la confirmation du paiement ; l’étiquette d’expédition est alors créée et le numéro de suivi est communiqué.'
+                : 'Customers add items to cart, enter a shipping address, choose a shipping method and pay by card on Stripe’s secure page. The order is confirmed as soon as payment succeeds; the shipping label is then created and the tracking number is shared.'}
             </p>
           </section>
 
@@ -80,8 +80,8 @@ export const TermsPage: React.FC = () => {
             </h2>
             <p>
               {isFrench
-                ? 'Les offres de produits sont valables tant qu’elles sont visibles sur le catalogue en ligne et dans la limite des stocks disponibles. En cas d’indisponibilité fortuite d’un article, l’acheteur en est immédiatement informé par WhatsApp.'
-                : 'Items shown on our catalog are subject to stock availability. In the rare event of inventory discrepancy, customers will be notified immediately via WhatsApp to arrange an exchange or cancellation.'}
+                ? 'Les offres de produits sont valables tant qu’elles sont visibles sur le catalogue en ligne et dans la limite des stocks disponibles. Le stock est réservé au début du paiement et libéré si le paiement n’aboutit pas. En cas d’indisponibilité fortuite après paiement, l’acheteur est informé par email et remboursé.'
+                : 'Items shown on our catalog are subject to stock availability. Stock is reserved when payment starts and released if payment does not complete. In the rare event of an inventory discrepancy after payment, the customer is notified by email and refunded.'}
             </p>
           </section>
         </div>

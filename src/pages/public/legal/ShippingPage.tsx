@@ -77,12 +77,12 @@ export const ShippingPage: React.FC = () => {
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-slate-900">
-              {isFrench ? '3. Transmission du Suivi de Colis' : '3. Tracking Updates via WhatsApp'}
+              {isFrench ? '3. Frais et Suivi de Colis' : '3. Shipping Costs and Tracking'}
             </h2>
             <p>
               {isFrench
-                ? 'Dès l’expédition de votre commande par notre équipe, vous recevez votre numéro de suivi directement par WhatsApp ou par email.'
-                : 'As soon as your package leaves our facility, tracking information will be transmitted directly to your WhatsApp hotline.'}
+                ? 'Les frais de livraison sont calculés en temps réel au moment de la commande selon le poids du colis, l’adresse et le service choisi. Dès la confirmation du paiement, l’étiquette est créée et le numéro de suivi apparaît sur la page de confirmation et dans votre espace client.'
+                : 'Shipping costs are calculated in real time at checkout from the package weight, address and chosen service. Once payment is confirmed, the label is created and the tracking number appears on the confirmation page and in your customer account.'}
             </p>
           </section>
         </div>

@@ -29,6 +29,8 @@ const productRow = (product: Partial<Product>) => ({
   track_inventory: product.track_inventory ?? true,
   is_in_stock: product.is_in_stock ?? true,
   low_stock_threshold: product.low_stock_threshold ?? 5,
+  weight: product.weight && product.weight > 0 ? product.weight : null,
+  weight_unit: product.weight_unit ?? 'lb',
 });
 
 const variantRow = (variant: ProductVariant, productId: string) => ({
@@ -39,6 +41,7 @@ const variantRow = (variant: ProductVariant, productId: string) => ({
   option_value_fr: variant.option_value_fr,
   price_override_cents: variant.price_override_cents ?? null,
   stock_quantity: variant.stock_quantity ?? 0,
+  weight: variant.weight && variant.weight > 0 ? variant.weight : null,
   image_url: variant.image_url || null,
   is_active: variant.is_active ?? true,
 });
@@ -61,6 +64,28 @@ export const productService = {
 
     if (error) {
       console.error('Unable to load products', error.message);
+      throw new Error(error.message);
+    }
+
+    return ((data ?? []) as unknown as Product[]).map(withDefaultProductType);
+  },
+
+  /**
+   * Fetches the current state of the given published products, used to
+   * refresh the availability of items saved in the cart. Unpublished or
+   * deleted products are simply absent from the result.
+   */
+  async getPublishedProductsByIds(ids: string[]): Promise<Product[]> {
+    if (ids.length === 0) return [];
+
+    const { data, error } = await supabase
+      .from('products')
+      .select(PRODUCT_SELECT)
+      .in('id', ids)
+      .eq('is_published', true);
+
+    if (error) {
+      console.error('Unable to refresh cart products', error.message);
       throw new Error(error.message);
     }
 

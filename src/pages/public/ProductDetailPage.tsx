@@ -6,7 +6,7 @@ import {
   Plus, 
   Minus, 
   ShoppingBag, 
-  MessageCircle, 
+  CreditCard,
   Truck, 
   RotateCcw, 
   ShieldCheck, 
@@ -17,13 +17,13 @@ import { productService } from '../../services/productService';
 import { formatCurrency } from '../../utils/currency';
 import { useCart } from '../../context/CartContext';
 import { Product, ProductVariant } from '../../types/product';
-import { isProductOutOfStock, isVariantOutOfStock } from '../../utils/stock';
+import { getMaxOrderableQuantity, isProductOutOfStock, isVariantOutOfStock } from '../../utils/stock';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { i18n } = useTranslation();
-  const { addItem } = useCart();
+  const { addItem, getCartQuantity } = useCart();
 
   const isFrench = i18n.language.startsWith('fr');
 
@@ -105,18 +105,30 @@ export const ProductDetailPage: React.FC = () => {
   const hasDiscount = product.compare_at_price_cents && product.compare_at_price_cents > currentPrice;
   const isOutOfStock =
     isProductOutOfStock(product) || isVariantOutOfStock(product, selectedVariant);
+  const hasVariants = (product.variants?.length ?? 0) > 0;
+  const inCartQuantity = getCartQuantity(product.id, selectedVariant?.id);
+  // What can still be added, given the stock and what is already in the cart.
+  const remainingQuantity = Math.max(
+    0,
+    getMaxOrderableQuantity(product, selectedVariant) - inCartQuantity
+  );
+  const isCartLimitReached = !isOutOfStock && remainingQuantity === 0;
+  const canAddToCart =
+    !isOutOfStock && remainingQuantity > 0 && (!hasVariants || Boolean(selectedVariant));
+  const orderQuantity = Math.max(1, Math.min(quantity, remainingQuantity));
 
   const handleAddToCart = () => {
-    if (isOutOfStock) return;
-    addItem(product, quantity, selectedVariant);
+    if (!canAddToCart) return;
+    if (!addItem(product, orderQuantity, selectedVariant)) return;
+    setQuantity(1);
     setAddedSuccess(true);
     setTimeout(() => setAddedSuccess(false), 2000);
   };
 
-  const handleBuyNowWhatsApp = () => {
-    if (isOutOfStock) return;
-    addItem(product, quantity, selectedVariant);
-    navigate('/cart');
+  const handleBuyNow = () => {
+    if (!canAddToCart) return;
+    if (!addItem(product, orderQuantity, selectedVariant)) return;
+    navigate('/checkout');
   };
 
   return (
@@ -229,7 +241,10 @@ export const ProductDetailPage: React.FC = () => {
                     return (
                       <button
                         key={v.id}
-                        onClick={() => setSelectedVariant(v)}
+                        onClick={() => {
+                          setSelectedVariant(v);
+                          setQuantity(1);
+                        }}
                         disabled={variantOutOfStock}
                         className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition ${
                           variantOutOfStock
@@ -255,18 +270,19 @@ export const ProductDetailPage: React.FC = () => {
               <div className="flex items-center space-x-3">
                 <div className="flex items-center border border-slate-200 rounded-xl bg-white shadow-sm">
                   <button
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    disabled={quantity <= 1}
+                    onClick={() => setQuantity(Math.max(1, orderQuantity - 1))}
+                    disabled={!canAddToCart || orderQuantity <= 1}
                     className="p-2.5 text-slate-600 hover:text-slate-900 disabled:opacity-30"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
                   <span className="w-12 text-center font-bold text-sm text-slate-900">
-                    {quantity}
+                    {orderQuantity}
                   </span>
                   <button
-                    onClick={() => setQuantity((q) => q + 1)}
-                    className="p-2.5 text-slate-600 hover:text-slate-900"
+                    onClick={() => setQuantity(Math.min(remainingQuantity, orderQuantity + 1))}
+                    disabled={!canAddToCart || orderQuantity >= remainingQuantity}
+                    className="p-2.5 text-slate-600 hover:text-slate-900 disabled:opacity-30"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -304,10 +320,12 @@ export const ProductDetailPage: React.FC = () => {
             <div className="space-y-3 pt-4">
               <button
                 onClick={handleAddToCart}
-                disabled={isOutOfStock}
+                disabled={!canAddToCart}
                 className={`w-full py-4 px-6 rounded-2xl font-black text-sm flex items-center justify-center space-x-2 transition shadow-md ${
                   addedSuccess
                     ? 'bg-emerald-600 text-white'
+                    : !canAddToCart
+                    ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
                     : 'bg-orange-600 hover:bg-orange-700 text-white hover:shadow-orange-600/30'
                 }`}
               >
@@ -319,18 +337,26 @@ export const ProductDetailPage: React.FC = () => {
                 ) : (
                   <>
                     <ShoppingBag className="w-5 h-5" />
-                    <span>{isFrench ? 'Ajouter au Panier' : 'Add to Cart'}</span>
+                    <span>
+                      {isOutOfStock
+                        ? product.product_type === 'dish'
+                          ? isFrench ? 'Indisponible' : 'Unavailable'
+                          : isFrench ? 'Rupture de stock' : 'Out of stock'
+                        : isCartLimitReached
+                        ? isFrench ? 'Quantité maximale déjà dans le panier' : 'Maximum quantity already in cart'
+                        : isFrench ? 'Ajouter au Panier' : 'Add to Cart'}
+                    </span>
                   </>
                 )}
               </button>
 
               <button
-                onClick={handleBuyNowWhatsApp}
-                disabled={isOutOfStock}
-                className="w-full py-3.5 px-6 rounded-2xl font-black text-sm flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-md"
+                onClick={handleBuyNow}
+                disabled={!canAddToCart}
+                className="w-full py-3.5 px-6 rounded-2xl font-black text-sm flex items-center justify-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white transition shadow-md disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed disabled:shadow-none"
               >
-                <MessageCircle className="w-5 h-5" />
-                <span>{isFrench ? 'Commander directement sur WhatsApp' : 'Direct Order on WhatsApp'}</span>
+                <CreditCard className="w-5 h-5" />
+                <span>{isFrench ? 'Acheter maintenant' : 'Buy now'}</span>
               </button>
             </div>
 

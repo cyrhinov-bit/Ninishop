@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -7,8 +7,9 @@ import {
   Minus, 
   ArrowLeft, 
   ShoppingBag, 
-  MessageCircle, 
-  ShieldCheck 
+  CreditCard,
+  ShieldCheck,
+  AlertCircle
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { formatCurrency } from '../../utils/currency';
@@ -16,9 +17,24 @@ import { formatCurrency } from '../../utils/currency';
 export const CartPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { items, updateQuantity, removeItem, clearCart, subtotalCents, totalItemsCount } = useCart();
+  const {
+    items,
+    updateQuantity,
+    removeItem,
+    clearCart,
+    subtotalCents,
+    totalItemsCount,
+    hasUnavailableItems,
+    getItemAvailability,
+    refreshAvailability,
+  } = useCart();
 
   const isFrench = i18n.language.startsWith('fr');
+
+  // A saved cart may contain items that went out of stock since they were added.
+  useEffect(() => {
+    refreshAvailability();
+  }, [refreshAvailability]);
 
   if (items.length === 0) {
     return (
@@ -76,11 +92,14 @@ export const CartPage: React.FC = () => {
               ? `${item.variant.option_type}: ${isFrench ? item.variant.option_value_fr : item.variant.option_value_en}`
               : null;
             const image = item.variant?.image_url || item.product.images?.[0]?.image_url;
+            const { maxQuantity, isUnavailable, exceedsStock } = getItemAvailability(item);
 
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex items-center gap-4 sm:gap-6 shadow-sm"
+                className={`bg-white rounded-2xl border p-4 sm:p-5 flex items-center gap-4 sm:gap-6 shadow-sm ${
+                  isUnavailable || exceedsStock ? 'border-rose-300' : 'border-slate-200'
+                }`}
               >
                 {/* Thumbnail */}
                 <div className="w-20 h-20 sm:w-24 sm:h-24 bg-slate-100 rounded-xl overflow-hidden shrink-0 border border-slate-100">
@@ -109,6 +128,28 @@ export const CartPage: React.FC = () => {
                   <div className="text-sm font-black text-slate-900 mt-2">
                     {formatCurrency(item.unitPriceCents)}
                   </div>
+
+                  {isUnavailable && (
+                    <p className="flex items-center gap-1 text-xs font-bold text-rose-600 mt-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {item.product.product_type === 'dish'
+                          ? isFrench ? 'Ce repas n’est plus disponible. Retirez-le pour commander.' : 'This dish is no longer available. Remove it to order.'
+                          : isFrench ? 'Rupture de stock. Retirez cet article pour commander.' : 'Out of stock. Remove this item to order.'}
+                      </span>
+                    </p>
+                  )}
+
+                  {exceedsStock && (
+                    <p className="flex items-center gap-1 text-xs font-bold text-rose-600 mt-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {isFrench
+                          ? `Seulement ${maxQuantity} disponible(s). Réduisez la quantité.`
+                          : `Only ${maxQuantity} available. Please reduce the quantity.`}
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 {/* Quantity Controls */}
@@ -133,7 +174,8 @@ export const CartPage: React.FC = () => {
                     </span>
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      className="p-1.5 text-slate-600 hover:text-slate-900"
+                      disabled={item.quantity >= maxQuantity}
+                      className="p-1.5 text-slate-600 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -195,13 +237,21 @@ export const CartPage: React.FC = () => {
               </div>
             </div>
 
-            {/* WhatsApp Checkout Button */}
+            {/* Checkout Button */}
             <div className="space-y-3">
+              {hasUnavailableItems && (
+                <p className="text-xs font-bold text-rose-600 text-center">
+                  {isFrench
+                    ? 'Certains articles ne sont plus disponibles. Corrigez votre panier pour continuer.'
+                    : 'Some items are no longer available. Update your cart to continue.'}
+                </p>
+              )}
               <button
                 onClick={() => navigate('/checkout')}
-                className="w-full py-4 px-6 rounded-2xl font-black text-sm flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg hover:shadow-emerald-600/30 transition transform hover:-translate-y-0.5"
+                disabled={hasUnavailableItems}
+                className="w-full py-4 px-6 rounded-2xl font-black text-sm flex items-center justify-center space-x-2 bg-orange-600 hover:bg-orange-700 text-white shadow-lg hover:shadow-orange-600/30 transition transform hover:-translate-y-0.5 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed disabled:transform-none"
               >
-                <MessageCircle className="w-5 h-5" />
+                <CreditCard className="w-5 h-5" />
                 <span>{t('cart.checkout_btn')}</span>
               </button>
 
@@ -209,8 +259,8 @@ export const CartPage: React.FC = () => {
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span>
                   {isFrench
-                    ? 'Aucun paiement en ligne requis pour commander'
-                    : 'Zero online payment required to place this order'}
+                    ? 'Paiement sécurisé par carte bancaire (Stripe)'
+                    : 'Secure card payment (Stripe)'}
                 </span>
               </div>
             </div>

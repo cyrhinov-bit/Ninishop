@@ -1,37 +1,26 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { 
-  ArrowLeft, 
-  MessageCircle, 
-  ShieldCheck, 
-  Copy, 
-  Check, 
-  ExternalLink, 
-  AlertCircle,
-  Loader2,
-  PackageCheck
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, CreditCard, Loader2, Lock, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { orderService } from '../../services/orderService';
-import { whatsappService } from '../../services/whatsappService';
+import { useAuth } from '../../context/AuthContext';
 import { promotionService } from '../../services/promotionService';
-import { formatCurrency, cleanPhoneNumber } from '../../utils/currency';
+import { accountService, CustomerAddress } from '../../services/accountService';
+import {
+  checkoutErrorMessage,
+  CheckoutError,
+  checkoutService,
+  ShippingRateOption,
+} from '../../services/checkoutService';
+import { formatCurrency } from '../../utils/currency';
 import {
   clearSavedCustomerProfile,
   readSavedCustomerProfile,
   saveCustomerProfile,
   SavedCustomerProfile,
 } from '../../utils/customerProfile';
-import { CustomerInfo, Order } from '../../types/order';
-
-const US_STATES = [
-  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
-  'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
-  'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
-  'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
-  'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'DC'
-];
+import { CustomerInfo } from '../../types/order';
+import { US_STATES } from '../../utils/usStates';
 
 const EMPTY_CUSTOMER_INFO: CustomerInfo = {
   firstName: '',
@@ -47,12 +36,44 @@ const EMPTY_CUSTOMER_INFO: CustomerInfo = {
   notes: '',
 };
 
+const addressToCustomer = (address: CustomerAddress): Partial<CustomerInfo> => ({
+  firstName: address.first_name,
+  lastName: address.last_name,
+  phone: address.phone,
+  addressLine1: address.address_line1,
+  addressLine2: address.address_line2 ?? '',
+  city: address.city,
+  state: address.state,
+  zipCode: address.zip_code,
+  country: address.country,
+});
+
+const normalize = (value?: string | null) => (value ?? '').trim().toLowerCase();
+
+/** True when the checkout address is already one of the saved addresses. */
+const isSavedAddress = (customer: CustomerInfo, addresses: CustomerAddress[]) =>
+  addresses.some(
+    (a) =>
+      normalize(a.address_line1) === normalize(customer.addressLine1) &&
+      normalize(a.address_line2) === normalize(customer.addressLine2) &&
+      normalize(a.city) === normalize(customer.city) &&
+      normalize(a.state) === normalize(customer.state) &&
+      normalize(a.zip_code) === normalize(customer.zipCode)
+  );
+
+const inputClass =
+  'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none';
+const labelClass = 'block text-xs font-bold text-slate-700 mb-1';
+
 export const CheckoutPage: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
-  const { items, subtotalCents, clearCart } = useCart();
-
   const isFrench = i18n.language.startsWith('fr');
+  const language: 'en' | 'fr' = isFrench ? 'fr' : 'en';
+  const [searchParams] = useSearchParams();
+  const paymentCancelled = searchParams.get('payment') === 'cancelled';
+
+  const { items, subtotalCents, hasUnavailableItems, refreshAvailability } = useCart();
+  const { user, loading: authLoading } = useAuth();
 
   const [initialProfileResult] = useState(readSavedCustomerProfile);
   const [savedCustomerProfile, setSavedCustomerProfile] = useState<SavedCustomerProfile | null>(
@@ -62,115 +83,144 @@ export const CheckoutPage: React.FC = () => {
     ...EMPTY_CUSTOMER_INFO,
     ...initialProfileResult.profile,
   }));
-  const [profileStorageError, setProfileStorageError] = useState<
-    'load' | 'save' | 'clear' | null
-  >(initialProfileResult.hasError ? 'load' : null);
+  const [profileStorageError, setProfileStorageError] = useState<'load' | 'clear' | null>(
+    initialProfileResult.hasError ? 'load' : null
+  );
 
-  const [submitting, setSubmitting] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Saved addresses of the signed-in customer
+  const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
+  const [saveAddressToAccount, setSaveAddressToAccount] = useState(true);
 
-  // Promo code state
+  // Shipping rates (always from Shippo, never estimated in the browser)
+  const [rates, setRates] = useState<ShippingRateOption[] | null>(null);
+  const [ratesKey, setRatesKey] = useState<string | null>(null);
+  const [ratesLoading, setRatesLoading] = useState(false);
+  const [ratesError, setRatesError] = useState<string | null>(null);
+  const [selectedRateId, setSelectedRateId] = useState<string | null>(null);
+  const [parcelCount, setParcelCount] = useState(1);
+
+  // Promo code
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountCents: number } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
 
-  // Success view state
-  const [createdOrders, setCreatedOrders] = useState<Array<{ order: Order; message: string }>>([]);
-  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
-  const [copyErrorOrderId, setCopyErrorOrderId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  if (items.length === 0 && createdOrders.length === 0) {
+  // Re-check stock before ordering: the saved cart may be out of date.
+  useEffect(() => {
+    refreshAvailability();
+  }, [refreshAvailability]);
+
+  useEffect(() => {
+    if (!user) {
+      setSavedAddresses([]);
+      return;
+    }
+    let cancelled = false;
+    accountService
+      .listAddresses()
+      .then((addresses) => {
+        if (cancelled) return;
+        setSavedAddresses(addresses);
+        const preferred = addresses.find((a) => a.is_default) ?? addresses[0];
+        setCustomer((prev) => ({
+          ...prev,
+          ...(preferred ? addressToCustomer(preferred) : {}),
+          email: prev.email || user.email,
+        }));
+      })
+      .catch((err) => console.error('Unable to load saved addresses', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  // Rates are only valid for the cart and address they were quoted for.
+  const currentKey = useMemo(
+    () =>
+      JSON.stringify({
+        items: items.map((i) => [i.productId, i.variantId ?? '', i.quantity]),
+        address: [customer.addressLine1, customer.addressLine2, customer.city, customer.state, customer.zipCode].map(
+          normalize
+        ),
+      }),
+    [items, customer.addressLine1, customer.addressLine2, customer.city, customer.state, customer.zipCode]
+  );
+  const ratesAreCurrent = rates !== null && ratesKey === currentKey;
+  const selectedRate = ratesAreCurrent ? rates.find((r) => r.id === selectedRateId) ?? null : null;
+
+  if (items.length === 0) {
     return (
       <div className="max-w-md mx-auto my-20 p-8 text-center bg-white rounded-3xl border border-slate-200">
         <AlertCircle className="w-12 h-12 text-orange-600 mx-auto mb-4" />
         <h2 className="text-xl font-bold text-slate-900 mb-2">{t('cart.empty')}</h2>
-        <Link
-          to="/"
-          className="inline-block mt-4 px-6 py-2.5 rounded-xl bg-orange-600 text-white font-bold text-xs"
-        >
+        <Link to="/" className="inline-block mt-4 px-6 py-2.5 rounded-xl bg-orange-600 text-white font-bold text-xs">
           {t('cart.empty_cta')}
         </Link>
       </div>
     );
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
+  const set = (field: keyof CustomerInfo) => (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => setCustomer((c) => ({ ...c, [field]: e.target.value }));
 
-    // Validate phone number (must contain at least 10 digits)
-    const digitsOnly = cleanPhoneNumber(customer.phone);
-    if (digitsOnly.length < 10) {
-      setErrorMessage(
-        isFrench
-          ? 'Veuillez saisir un numéro de téléphone valide (au moins 10 chiffres).'
-          : 'Please enter a valid phone number (at least 10 digits).'
-      );
+  /** Browser-side checks only to avoid a pointless request; the server re-validates. */
+  const validateContact = (): string | null => {
+    if (!customer.firstName.trim() || !customer.lastName.trim()) {
+      return isFrench ? 'Indiquez votre prénom et votre nom.' : 'Enter your first and last name.';
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((customer.email ?? '').trim())) {
+      return isFrench ? 'Indiquez une adresse e-mail valide (pour la confirmation et le suivi).' : 'Enter a valid email (for confirmation and tracking).';
+    }
+    if (customer.phone.replace(/\D/g, '').length < 10) {
+      return isFrench ? 'Numéro de téléphone invalide (au moins 10 chiffres).' : 'Invalid phone number (at least 10 digits).';
+    }
+    if (!customer.addressLine1.trim() || !customer.city.trim()) {
+      return isFrench ? 'Complétez l’adresse de livraison.' : 'Complete the shipping address.';
+    }
+    if (!/^\d{5}(-\d{4})?$/.test(customer.zipCode.trim())) {
+      return isFrench ? 'Le code postal doit comporter 5 chiffres (ex. 90210).' : 'ZIP code must be 5 digits (e.g. 90210).';
+    }
+    return null;
+  };
+
+  const loadRates = async (keepSelection: boolean) => {
+    setRatesError(null);
+    const problem = validateContact();
+    if (problem) {
+      setRatesError(problem);
       return;
     }
-
-    // Validate US ZIP code
-    const zipRegex = /^\d{5}(-\d{4})?$/;
-    if (!zipRegex.test(customer.zipCode.trim())) {
-      setErrorMessage(
-        isFrench
-          ? 'Le code postal (ZIP) américain doit comporter 5 chiffres (ex. 90210).'
-          : 'US ZIP Code must be 5 digits (e.g. 90210).'
-      );
-      return;
-    }
-
-    setSubmitting(true);
-
+    setRatesLoading(true);
+    const previous = selectedRate;
     try {
-      // 1. Certified order creation in database
-      const orders = await orderService.createOrders(
-        items,
-        customer,
-        isFrench ? 'fr' : 'en',
-        appliedPromo?.code ?? null
-      );
-
-      // 2. Generate one WhatsApp message for each section order
-      const ordersWithMessages = orders.map((order) => ({
-        order,
-        message: whatsappService.generateOrderMessage(order, isFrench),
-      }));
-      setCreatedOrders(ordersWithMessages);
-
-      try {
-        setSavedCustomerProfile(saveCustomerProfile(customer));
-        setProfileStorageError(null);
-      } catch (storageError) {
-        console.error('Unable to save customer profile locally.', storageError);
-        setProfileStorageError('save');
-      }
-
-      // 3. Clear shopping cart
-      clearCart();
-
-      // Avoid opening multiple tabs automatically for a mixed cart.
-      if (ordersWithMessages.length === 1) {
-        const { order, message } = ordersWithMessages[0];
-        const waUrl = whatsappService.buildWhatsAppUrl(order.whatsapp_number_used, message);
-        try {
-          window.open(waUrl, '_blank');
-        } catch {
-          // Handled gracefully in UI
-        }
-      }
-    } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Error creating order');
+      const quote = await checkoutService.getShippingRates(items, customer, language);
+      setRates(quote.rates);
+      setRatesKey(currentKey);
+      setParcelCount(quote.parcelCount);
+      // Keep the same carrier service if it is still offered; the customer
+      // must see (and confirm) its possibly new price.
+      const same =
+        keepSelection && previous
+          ? quote.rates.find((r) => r.carrier === previous.carrier && r.service_name === previous.service_name)
+          : undefined;
+      setSelectedRateId(same?.id ?? null);
+    } catch (err) {
+      setRates(null);
+      setRatesKey(null);
+      setSelectedRateId(null);
+      setRatesError(checkoutErrorMessage(err, isFrench));
     } finally {
-      setSubmitting(false);
+      setRatesLoading(false);
     }
   };
 
-  const handleApplyPromo = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleApplyPromo = async (e?: React.SyntheticEvent) => {
+    e?.preventDefault();
     setPromoError(null);
     if (!promoInput.trim()) return;
-
     const res = await promotionService.validatePromoCode(promoInput, subtotalCents);
     if (res.valid) {
       setAppliedPromo({ code: promoInput.toUpperCase().trim(), discountCents: res.discountCents });
@@ -180,18 +230,76 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-  const finalEstimatedTotal = Math.max(0, subtotalCents - (appliedPromo?.discountCents || 0));
+  const handlePay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
 
-  const handleCopyMessage = async (orderId: string, message: string) => {
-    setCopyErrorOrderId(null);
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopiedOrderId(orderId);
-      setTimeout(() => setCopiedOrderId(null), 2500);
-    } catch (error) {
-      console.error('Unable to copy the WhatsApp message.', error);
-      setCopyErrorOrderId(orderId);
+    if (hasUnavailableItems) {
+      setErrorMessage(
+        isFrench
+          ? 'Certains articles de votre panier ne sont plus disponibles. Retournez au panier pour le corriger.'
+          : 'Some items in your cart are no longer available. Go back to your cart to update it.'
+      );
+      return;
     }
+    const problem = validateContact();
+    if (problem) {
+      setErrorMessage(problem);
+      return;
+    }
+    if (!selectedRate) {
+      setErrorMessage(isFrench ? 'Choisissez un mode de livraison.' : 'Please choose a shipping method.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { url } = await checkoutService.createCheckout(
+        items,
+        customer,
+        selectedRate.id,
+        appliedPromo?.code ?? null,
+        language
+      );
+
+      // Remember the details for next time (this device / the account).
+      try {
+        setSavedCustomerProfile(saveCustomerProfile(customer));
+      } catch (storageError) {
+        console.error('Unable to save customer profile locally.', storageError);
+      }
+      if (user && saveAddressToAccount && !isSavedAddress(customer, savedAddresses)) {
+        await accountService
+          .saveAddress(user.id, {
+            label: null,
+            first_name: customer.firstName,
+            last_name: customer.lastName,
+            phone: customer.phone,
+            address_line1: customer.addressLine1,
+            address_line2: customer.addressLine2 || null,
+            city: customer.city,
+            state: customer.state,
+            zip_code: customer.zipCode,
+            country: customer.country || 'United States',
+            is_default: savedAddresses.length === 0,
+          })
+          .catch((err) => console.error('Unable to save the address to the account', err));
+      }
+
+      // The cart is cleared on the confirmation page, once Stripe confirms.
+      window.location.assign(url);
+    } catch (err) {
+      setErrorMessage(checkoutErrorMessage(err, isFrench));
+      if (err instanceof CheckoutError && (err.code === 'RATE_EXPIRED' || err.code === 'QUOTE_MISMATCH')) {
+        await loadRates(true);
+      }
+      setSubmitting(false);
+    }
+  };
+
+  const handleSelectSavedAddress = (id: string) => {
+    const address = savedAddresses.find((a) => a.id === id);
+    if (address) setCustomer((prev) => ({ ...prev, ...addressToCustomer(address) }));
   };
 
   const handleClearSavedProfile = () => {
@@ -205,161 +313,22 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-  // SUCCESS SCREEN: When order is recorded and ready for WhatsApp sending
-  if (createdOrders.length > 0) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-12 flex-1 w-full">
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xl space-y-8">
-          
-          {/* Header Banner */}
-          <div className="text-center space-y-3">
-            <div className="w-16 h-16 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
-              <PackageCheck className="w-8 h-8" />
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {t('checkout.success_title')}
-            </h1>
-            <p className="text-sm text-slate-600 max-w-lg mx-auto">
-              {createdOrders.length === 1
-                ? t('checkout.success_desc', { orderNumber: createdOrders[0].order.order_number })
-                : isFrench
-                  ? 'Votre panier contenait les deux sections. Deux commandes distinctes ont été créées et doivent être envoyées à leurs équipes respectives.'
-                  : 'Your cart contained both sections. Two separate orders were created for their respective teams.'}
-            </p>
-            {profileStorageError === 'save' && (
-              <p className="text-xs text-amber-700" role="status">
-                {isFrench
-                  ? 'Votre commande est enregistrée, mais les coordonnées n’ont pas pu être mémorisées sur cet appareil.'
-                  : 'Your order is recorded, but your details could not be saved on this device.'}
-              </p>
-            )}
-          </div>
+  const canSaveAddress = Boolean(user) && !isSavedAddress(customer, savedAddresses);
+  const discountCents = appliedPromo?.discountCents ?? 0;
+  const shippingCents = selectedRate?.amount_cents ?? null;
+  const totalBeforeTax = Math.max(0, subtotalCents - discountCents) + (shippingCents ?? 0);
 
-          {/* Important Clarity Notice */}
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed space-y-1">
-            <span className="font-bold block">
-              {isFrench ? 'Étape Finale Obligatoire :' : 'Important Next Step:'}
-            </span>
-            <p>
-              {isFrench
-                ? 'L’ouverture de WhatsApp ne garantit pas l’envoi. Veuillez vérifier le message prérempli et appuyer vous-même sur le bouton « Envoyer » dans WhatsApp pour confirmer votre commande avec notre équipe.'
-                : 'Opening WhatsApp does not automatically send the message. Please review the pre-filled text and click "Send" yourself in WhatsApp to complete your order confirmation with our team.'}
-            </p>
-          </div>
+  const deliveryText = (rate: ShippingRateOption) => {
+    if (rate.estimated_days != null) {
+      return isFrench
+        ? `${rate.estimated_days} jour${rate.estimated_days > 1 ? 's' : ''} ouvré${rate.estimated_days > 1 ? 's' : ''} estimé${rate.estimated_days > 1 ? 's' : ''}`
+        : `Est. ${rate.estimated_days} business day${rate.estimated_days > 1 ? 's' : ''}`;
+    }
+    return rate.duration_terms || (isFrench ? 'Délai non communiqué par le transporteur' : 'Delivery time not provided by the carrier');
+  };
 
-          {createdOrders.length > 1 && (
-            <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
-              {isFrench
-                ? 'Ouvrez chaque commande séparément et appuyez sur « Envoyer » dans WhatsApp.'
-                : 'Open each order separately and press “Send” in WhatsApp.'}
-            </p>
-          )}
-
-          {createdOrders.map(({ order, message }) => {
-            const isDishOrder = order.order_type === 'dish';
-            const sectionLabel = isDishOrder
-              ? (isFrench ? 'Cuisine' : 'Dishes')
-              : (isFrench ? 'Marché Africain' : 'African Market');
-            const waUrl = whatsappService.buildWhatsAppUrl(order.whatsapp_number_used, message);
-            const waWebUrl = whatsappService.buildWhatsAppWebUrl(order.whatsapp_number_used, message);
-
-            return (
-              <section key={order.id} className="space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">
-                      {sectionLabel}
-                    </span>
-                    <h2 className="font-mono text-sm font-black text-slate-900">
-                      {order.order_number}
-                    </h2>
-                  </div>
-                  <span className="text-sm font-black text-slate-900">
-                    {formatCurrency(order.estimated_total_cents)}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => orderService.markWhatsAppOpened(order.id)}
-                    className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>{t('checkout.open_whatsapp')}</span>
-                  </a>
-
-                  <a
-                    href={waWebUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => orderService.markWhatsAppOpened(order.id)}
-                    className="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs flex items-center justify-center space-x-2 shadow-sm transition"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>{t('checkout.open_web')}</span>
-                  </a>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-700">
-                      {isFrench ? 'Message prérempli' : 'Pre-filled WhatsApp message'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyMessage(order.id, message)}
-                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
-                    >
-                      {copiedOrderId === order.id ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>{isFrench ? 'Copié !' : 'Copied!'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>{t('checkout.copy_message')}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  {copyErrorOrderId === order.id && (
-                    <p role="status" className="text-[10px] font-semibold text-rose-700">
-                      {isFrench ? 'Impossible de copier le message.' : 'Unable to copy the message.'}
-                    </p>
-                  )}
-                  <pre className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap font-mono leading-relaxed max-h-60 overflow-y-auto">
-                    {message}
-                  </pre>
-                </div>
-              </section>
-            );
-          })}
-
-          {/* Footer Back to Home Button */}
-          <div className="text-center pt-4 border-t border-slate-100">
-            <button
-              onClick={() => navigate('/')}
-              className="inline-flex items-center space-x-2 text-xs font-bold text-slate-500 hover:text-orange-600 transition"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{isFrench ? 'Retourner à la boutique' : 'Return to shop'}</span>
-            </button>
-          </div>
-
-        </div>
-      </div>
-    );
-  }
-
-  // CHECKOUT FORM VIEW
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1">
-      
-      {/* Back button */}
       <div className="mb-6">
         <Link
           to="/cart"
@@ -370,28 +339,35 @@ export const CheckoutPage: React.FC = () => {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Left Form: Delivery & Contact details */}
+      <form onSubmit={handlePay} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left: contact, address, shipping method */}
         <div className="lg:col-span-2">
           <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm space-y-8">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                {t('checkout.title')}
-              </h1>
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{t('checkout.title')}</h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                {t('checkout.subtitle')}
+                {isFrench
+                  ? 'Renseignez votre adresse, choisissez votre transporteur, puis payez en toute sécurité par carte.'
+                  : 'Enter your address, choose your carrier, then pay securely by card.'}
               </p>
             </div>
 
+            {paymentCancelled && !errorMessage && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold" role="status">
+                {isFrench
+                  ? 'Le paiement a été annulé : aucun montant n’a été débité. Vous pouvez réessayer.'
+                  : 'Payment was cancelled: you have not been charged. You can try again.'}
+              </div>
+            )}
+
             {errorMessage && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start space-x-3 text-rose-800 text-xs font-semibold">
+              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start space-x-3 text-rose-800 text-xs font-semibold" role="alert">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            {profileStorageError && profileStorageError !== 'save' && (
+            {profileStorageError && (
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold" role="status">
                 {profileStorageError === 'load'
                   ? isFrench
@@ -403,214 +379,235 @@ export const CheckoutPage: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              
-              {/* Customer Contact */}
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
-                    {isFrench ? '1. Coordonnées' : '1. Contact Information'}
-                  </h3>
-                  {savedCustomerProfile && (
-                    <button
-                      type="button"
-                      onClick={handleClearSavedProfile}
-                      className="text-[11px] font-semibold text-slate-500 hover:text-rose-600"
-                    >
-                      {isFrench ? 'Effacer les coordonnées mémorisées' : 'Forget saved details'}
-                    </button>
-                  )}
-                </div>
-                <p className="text-xs text-slate-500">
+            {!authLoading && !user && (
+              <div className="p-4 rounded-2xl bg-orange-50 border border-orange-100 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <span>
                   {isFrench
-                    ? 'Après la commande, ces informations seront mémorisées dans ce navigateur pour vos prochains achats. Vous pouvez les effacer à tout moment.'
-                    : 'After your order, these details will be saved in this browser for future purchases. You can clear them at any time.'}
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {t('checkout.first_name')} *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={customer.firstName}
-                      onChange={(e) => setCustomer((c) => ({ ...c, firstName: e.target.value }))}
-                      placeholder="Jane"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {t('checkout.last_name')} *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={customer.lastName}
-                      onChange={(e) => setCustomer((c) => ({ ...c, lastName: e.target.value }))}
-                      placeholder="Doe"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {t('checkout.phone')} *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={customer.phone}
-                      onChange={(e) => setCustomer((c) => ({ ...c, phone: e.target.value }))}
-                      placeholder="+1 (555) 123-4567"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {t('checkout.email')}
-                    </label>
-                    <input
-                      type="email"
-                      value={customer.email}
-                      onChange={(e) => setCustomer((c) => ({ ...c, email: e.target.value }))}
-                      placeholder="jane.doe@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                    ? 'Vous avez un compte ? Connectez-vous pour préremplir votre adresse et suivre vos commandes.'
+                    : 'Have an account? Sign in to pre-fill your address and track your orders.'}
+                </span>
+                <span className="flex gap-3 font-bold">
+                  <Link to="/account/login" state={{ from: { pathname: '/checkout' } }} className="text-orange-600 hover:underline">
+                    {isFrench ? 'Se connecter' : 'Sign in'}
+                  </Link>
+                  <Link to="/account/register" state={{ from: { pathname: '/checkout' } }} className="text-slate-600 hover:underline">
+                    {isFrench ? 'Créer un compte' : 'Create an account'}
+                  </Link>
+                </span>
               </div>
+            )}
 
-              {/* Shipping Address */}
-              <div className="space-y-4 pt-2">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
-                  {isFrench ? '2. Adresse de Livraison (USA)' : '2. Shipping Address (USA)'}
-                </h3>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {t('checkout.address_line1')} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customer.addressLine1}
-                    onChange={(e) => setCustomer((c) => ({ ...c, addressLine1: e.target.value }))}
-                    placeholder="742 Evergreen Terrace"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {t('checkout.address_line2')}
-                  </label>
-                  <input
-                    type="text"
-                    value={customer.addressLine2}
-                    onChange={(e) => setCustomer((c) => ({ ...c, addressLine2: e.target.value }))}
-                    placeholder="Apt 4B, Suite 100"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {t('checkout.city')} *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={customer.city}
-                      onChange={(e) => setCustomer((c) => ({ ...c, city: e.target.value }))}
-                      placeholder="Springfield"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {t('checkout.state')} *
-                    </label>
-                    <select
-                      value={customer.state}
-                      onChange={(e) => setCustomer((c) => ({ ...c, state: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none bg-white"
-                    >
-                      {US_STATES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      {t('checkout.zip_code')} *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={customer.zipCode}
-                      onChange={(e) => setCustomer((c) => ({ ...c, zipCode: e.target.value }))}
-                      placeholder="97477"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {t('checkout.notes')}
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={customer.notes}
-                    onChange={(e) => setCustomer((c) => ({ ...c, notes: e.target.value }))}
-                    placeholder="e.g. Please leave package on porch"
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Submit CTA */}
-              <div className="pt-4 border-t border-slate-100">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition disabled:opacity-50"
+            {savedAddresses.length > 0 && (
+              <div>
+                <label htmlFor="saved-address" className={labelClass}>
+                  {isFrench ? 'Mes adresses enregistrées' : 'My saved addresses'}
+                </label>
+                <select
+                  id="saved-address"
+                  defaultValue={(savedAddresses.find((a) => a.is_default) ?? savedAddresses[0]).id}
+                  onChange={(e) => handleSelectSavedAddress(e.target.value)}
+                  className={`${inputClass} bg-white`}
                 >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>{t('checkout.submitting')}</span>
-                    </>
-                  ) : (
-                    <>
-                      <MessageCircle className="w-5 h-5" />
-                      <span>{t('checkout.submit')}</span>
-                    </>
-                  )}
-                </button>
+                  {savedAddresses.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {(a.label ? `${a.label} — ` : '') + `${a.address_line1}, ${a.city} ${a.state}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* 1. Contact */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
+                  {isFrench ? '1. Coordonnées' : '1. Contact Information'}
+                </h3>
+                {savedCustomerProfile && (
+                  <button
+                    type="button"
+                    onClick={handleClearSavedProfile}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-rose-600"
+                  >
+                    {isFrench ? 'Effacer les coordonnées mémorisées' : 'Forget saved details'}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="co-first" className={labelClass}>{t('checkout.first_name')} *</label>
+                  <input id="co-first" required autoComplete="given-name" value={customer.firstName} onChange={set('firstName')} className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="co-last" className={labelClass}>{t('checkout.last_name')} *</label>
+                  <input id="co-last" required autoComplete="family-name" value={customer.lastName} onChange={set('lastName')} className={inputClass} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="co-email" className={labelClass}>{t('checkout.email')} *</label>
+                  <input id="co-email" type="email" required autoComplete="email" value={customer.email} onChange={set('email')} placeholder="jane.doe@example.com" className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="co-phone" className={labelClass}>{t('checkout.phone')} *</label>
+                  <input id="co-phone" type="tel" required autoComplete="tel" value={customer.phone} onChange={set('phone')} placeholder="+1 (555) 123-4567" className={inputClass} />
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Address */}
+            <section className="space-y-4">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
+                {isFrench ? '2. Adresse de livraison (USA)' : '2. Shipping Address (USA)'}
+              </h3>
+              <div>
+                <label htmlFor="co-line1" className={labelClass}>{t('checkout.address_line1')} *</label>
+                <input id="co-line1" required autoComplete="address-line1" value={customer.addressLine1} onChange={set('addressLine1')} placeholder="742 Evergreen Terrace" className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="co-line2" className={labelClass}>{t('checkout.address_line2')}</label>
+                <input id="co-line2" autoComplete="address-line2" value={customer.addressLine2} onChange={set('addressLine2')} placeholder="Apt 4B, Suite 100" className={inputClass} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label htmlFor="co-city" className={labelClass}>{t('checkout.city')} *</label>
+                  <input id="co-city" required autoComplete="address-level2" value={customer.city} onChange={set('city')} className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="co-state" className={labelClass}>{t('checkout.state')} *</label>
+                  <select id="co-state" autoComplete="address-level1" value={customer.state} onChange={set('state')} className={`${inputClass} bg-white font-bold`}>
+                    {US_STATES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="co-zip" className={labelClass}>{t('checkout.zip_code')} *</label>
+                  <input id="co-zip" required autoComplete="postal-code" inputMode="numeric" value={customer.zipCode} onChange={set('zipCode')} placeholder="97477" className={`${inputClass} font-mono`} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="co-notes" className={labelClass}>{t('checkout.notes')}</label>
+                <textarea id="co-notes" rows={2} value={customer.notes} onChange={set('notes')} className={`${inputClass} text-xs`} />
+              </div>
+              {canSaveAddress && (
+                <label className="flex items-center gap-2 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={saveAddressToAccount}
+                    onChange={(e) => setSaveAddressToAccount(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  {isFrench ? 'Enregistrer cette adresse dans mon compte' : 'Save this address to my account'}
+                </label>
+              )}
+            </section>
+
+            {/* 3. Shipping method */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
+                  {isFrench ? '3. Choisissez votre mode de livraison' : '3. Choose Your Shipping Method'}
+                </h3>
+                {ratesAreCurrent && (
+                  <button
+                    type="button"
+                    onClick={() => loadRates(true)}
+                    disabled={ratesLoading}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-orange-600 disabled:opacity-50"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    {isFrench ? 'Actualiser' : 'Refresh'}
+                  </button>
+                )}
               </div>
 
-            </form>
+              {ratesError && (
+                <p className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700" role="alert">
+                  {ratesError}
+                </p>
+              )}
+
+              {!ratesAreCurrent && (
+                <div className="space-y-2">
+                  {rates !== null && (
+                    <p className="text-xs text-amber-700 font-semibold">
+                      {isFrench
+                        ? 'Votre adresse ou votre panier a changé : recalculez les frais de livraison.'
+                        : 'Your address or cart changed: please recalculate shipping.'}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => loadRates(true)}
+                    disabled={ratesLoading || hasUnavailableItems}
+                    className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-orange-300 text-orange-700 hover:bg-orange-50 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {ratesLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Truck className="w-4 h-4" />}
+                    {ratesLoading
+                      ? isFrench ? 'Recherche des tarifs UPS, USPS et FedEx…' : 'Getting UPS, USPS and FedEx rates…'
+                      : isFrench ? 'Afficher les tarifs de livraison' : 'Show shipping rates'}
+                  </button>
+                </div>
+              )}
+
+              {ratesAreCurrent && (
+                <fieldset className="space-y-2" aria-label={isFrench ? 'Modes de livraison' : 'Shipping methods'}>
+                  {parcelCount > 1 && (
+                    <p className="text-[11px] text-slate-500">
+                      {isFrench
+                        ? `Votre commande sera expédiée en ${parcelCount} colis.`
+                        : `Your order will ship in ${parcelCount} parcels.`}
+                    </p>
+                  )}
+                  {rates.map((rate) => {
+                    const checked = rate.id === selectedRateId;
+                    return (
+                      <label
+                        key={rate.id}
+                        className={`flex items-center gap-4 p-4 rounded-2xl border cursor-pointer transition ${
+                          checked ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-500' : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="shipping-rate"
+                          value={rate.id}
+                          checked={checked}
+                          onChange={() => setSelectedRateId(rate.id)}
+                          className="w-4 h-4 text-orange-600 focus:ring-orange-500"
+                        />
+                        <div className="w-12 h-8 flex items-center justify-center shrink-0">
+                          {rate.carrier_logo_url ? (
+                            <img src={rate.carrier_logo_url} alt={rate.carrier_name} className="max-w-full max-h-full object-contain" />
+                          ) : (
+                            <span className="text-[11px] font-black text-slate-600">{rate.carrier_name}</span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-slate-900">
+                            {rate.carrier_name} · {rate.service_name}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {deliveryText(rate)}
+                            {rate.arrives_by ? ` · ${isFrench ? 'avant' : 'by'} ${rate.arrives_by}` : ''}
+                          </p>
+                        </div>
+                        <span className="text-sm font-black text-slate-900">{formatCurrency(rate.amount_cents)}</span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              )}
+            </section>
           </div>
         </div>
 
-        {/* Right Summary: Verified items snapshot */}
+        {/* Right: summary + pay */}
         <div className="lg:col-span-1">
           <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6 sticky top-28">
             <h2 className="text-base font-black text-slate-900 tracking-tight">
-              {isFrench ? 'Articles dans la commande' : 'Order Overview'}
+              {isFrench ? 'Récapitulatif' : 'Order Summary'}
             </h2>
 
             <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto pr-1">
@@ -621,44 +618,37 @@ export const CheckoutPage: React.FC = () => {
                       {isFrench ? item.product.name_fr : item.product.name_en}
                     </span>
                     <span className="text-[10px] text-slate-400">
-                      Qty: {item.quantity} × {formatCurrency(item.unitPriceCents)}
+                      {isFrench ? 'Qté' : 'Qty'}: {item.quantity} × {formatCurrency(item.unitPriceCents)}
                     </span>
                   </div>
-                  <span className="font-black text-slate-900">
-                    {formatCurrency(item.unitPriceCents * item.quantity)}
-                  </span>
+                  <span className="font-black text-slate-900">{formatCurrency(item.unitPriceCents * item.quantity)}</span>
                 </div>
               ))}
             </div>
 
-            {/* Coupon Code Input */}
-            <div className="pt-2">
-              <form onSubmit={handleApplyPromo} className="flex gap-2">
+            {/* Promo code (validated again on the server) */}
+            <div>
+              <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder={isFrench ? 'Code promo (ex. WELCOME10)' : 'Promo code (e.g. WELCOME10)'}
+                  aria-label={isFrench ? 'Code promo' : 'Promo code'}
+                  placeholder={isFrench ? 'Code promo' : 'Promo code'}
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleApplyPromo(e);
+                  }}
                   className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-mono uppercase font-bold focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={handleApplyPromo}
                   className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition"
                 >
                   {isFrench ? 'Appliquer' : 'Apply'}
                 </button>
-              </form>
-              {promoError && (
-                <span className="text-[10px] text-rose-600 font-semibold mt-1 block">
-                  {promoError}
-                </span>
-              )}
-              {appliedPromo && (
-                <div className="flex items-center justify-between mt-1.5 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg">
-                  <span>Code: {appliedPromo.code}</span>
-                  <span>-{formatCurrency(appliedPromo.discountCents)}</span>
-                </div>
-              )}
+              </div>
+              {promoError && <span className="text-[10px] text-rose-600 font-semibold mt-1 block">{promoError}</span>}
             </div>
 
             <div className="border-t border-slate-200 pt-4 space-y-2 text-xs">
@@ -673,31 +663,69 @@ export const CheckoutPage: React.FC = () => {
                 </div>
               )}
               <div className="flex justify-between text-slate-600">
-                <span>{t('common.shipping')}</span>
-                <span className="font-semibold text-emerald-600">{t('common.to_be_confirmed')}</span>
-              </div>
-              <div className="flex justify-between items-baseline pt-2 border-t border-slate-100">
-                <span className="font-black text-slate-900 text-sm">{t('common.total')}</span>
-                <span className="text-xl font-black text-orange-600">
-                  {formatCurrency(finalEstimatedTotal)}
+                <span>
+                  {t('common.shipping')}
+                  {selectedRate ? ` (${selectedRate.carrier_name})` : ''}
+                </span>
+                <span className="font-semibold text-slate-900">
+                  {shippingCents != null ? formatCurrency(shippingCents) : isFrench ? 'À choisir' : 'Choose a method'}
                 </span>
               </div>
+              <div className="flex justify-between text-slate-600">
+                <span>{isFrench ? 'Taxes' : 'Taxes'}</span>
+                <span className="font-semibold text-slate-500">
+                  {isFrench ? 'Calculées au paiement' : 'Calculated at payment'}
+                </span>
+              </div>
+              <div className="flex justify-between items-baseline pt-2 border-t border-slate-100">
+                <span className="font-black text-slate-900 text-sm">
+                  {isFrench ? 'Total hors taxes' : 'Total before tax'}
+                </span>
+                <span className="text-xl font-black text-orange-600">{formatCurrency(totalBeforeTax)}</span>
+              </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-start space-x-2.5 text-[11px] text-slate-600 leading-relaxed">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            {hasUnavailableItems && (
+              <p className="text-xs font-bold text-rose-600 text-center">
+                {isFrench ? 'Certains articles ne sont plus disponibles. ' : 'Some items are no longer available. '}
+                <Link to="/cart" className="underline">{isFrench ? 'Corriger mon panier' : 'Update my cart'}</Link>
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || hasUnavailableItems || !selectedRate}
+              className="w-full py-4 px-6 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CreditCard className="w-5 h-5" />}
               <span>
-                {isFrench
-                  ? 'Vos coordonnées sont enregistrées de façon sécurisée avant ouverture de WhatsApp. Aucun numéro de carte bancaire requis.'
-                  : 'Your order details are securely recorded before opening WhatsApp. No credit card information required.'}
+                {submitting
+                  ? isFrench ? 'Redirection vers le paiement…' : 'Redirecting to payment…'
+                  : isFrench ? 'Payer par carte' : 'Pay by card'}
               </span>
-            </div>
+            </button>
 
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-[11px] text-slate-600 leading-relaxed">
+              <p className="flex items-start gap-2">
+                <Lock className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <span>
+                  {isFrench
+                    ? 'Paiement sécurisé par Stripe. Vos données bancaires ne sont jamais enregistrées sur notre site.'
+                    : 'Secure payment by Stripe. Your card details are never stored on our site.'}
+                </span>
+              </p>
+              <p className="flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <span>
+                  {isFrench
+                    ? 'Le montant final, taxes comprises, s’affiche sur la page de paiement avant votre validation.'
+                    : 'The final amount, including tax, is shown on the payment page before you confirm.'}
+                </span>
+              </p>
+            </div>
           </div>
         </div>
-
-      </div>
-
+      </form>
     </div>
   );
 };

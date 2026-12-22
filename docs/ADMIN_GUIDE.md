@@ -90,34 +90,38 @@ Access via **Media Library** (`/admin/media`).
 
 ---
 
-## 7. Order Processing & WhatsApp Fulfillment
+## 7. Orders, Payments & Shipping
 
-Access via **Orders** (`/admin/orders`).
+Access via **Orders** (`/admin/orders`) and **Shipping** (`/admin/shipping`).
+Setup (Stripe, Shippo, secrets, webhooks) is described in [PAYMENTS_SHIPPING.md](PAYMENTS_SHIPPING.md).
 
-### 7.1 The Zero-Online-Payment Order Model
-NiniShop operates with **zero online credit card processing**:
-- Every customer checkout generates a database record with a unique ID (e.g. `NINI-2026-000142`) and initial status `pending_confirmation`.
-- Each order is routed to the WhatsApp number configured for its section: Dishes or African Market.
-- A mixed cart is split into two separate orders with separate WhatsApp messages. Any coupon discount is allocated between the orders, while the coupon is counted once.
+### 7.1 Order lifecycle
+Customers pay by card on Stripe Checkout; shipping is quoted live by Shippo (USPS, UPS, FedEx) and sales tax is computed by Stripe Tax.
 
-### 7.2 Handling Incoming Orders
-1. Open the order in `/admin/orders/:id`.
-2. Inspect the **Order Summary**:
-   - Customer name, verified US shipping address, email, and phone number.
-   - Itemized products, chosen variants (size/color), unit prices, and promo discount applied.
-3. **Contacting the Customer**:
-   - Click the green **Chat on WhatsApp** button.
-   - This opens a WhatsApp direct chat with the customer (`wa.me/<customer-phone>`) pre-populated with their order reference.
-   - Confirm delivery address, shipping time, and finalize payment terms directly with the customer.
-4. **Updating Order Status**:
-   - `pending_confirmation` $\rightarrow$ Newly submitted order awaiting initial contact.
-   - `processing` $\rightarrow$ Order confirmed with customer, items being packed.
-   - `shipped` $\rightarrow$ Order dispatched with shipping courier.
-   - `delivered` $\rightarrow$ Package confirmed received by customer.
-   - `cancelled` $\rightarrow$ Order cancelled upon request.
-5. **Dispatching Tracking Information**:
-   - Enter the Courier Name (e.g. *USPS Priority*, *UPS Ground*, *FedEx*) and the Tracking Number.
-   - Click **Send Tracking via WhatsApp** to instantly send the formatted tracking message directly to the customer.
+| Status | Meaning |
+|---|---|
+| `pending_payment` | Customer is on the Stripe page; stock is reserved. Cancelled automatically after 31 minutes without payment. |
+| `confirmed` | Payment confirmed by Stripe. The label is being bought automatically. |
+| `processing` | Label bought, tracking number known. Print the label and pack the order. |
+| `shipped` | The carrier scanned the package (from Shippo tracking). |
+| `delivered` | Delivered (from Shippo tracking). |
+| `cancelled` | Payment failed/expired, or cancelled by an admin (stock restored). |
+
+Payment status (`paid`, `refunded`, `partially_refunded`…) and shipping status (`label_created`, `in_transit`, `action_required`…) are shown separately and can be filtered in the orders list.
+
+### 7.2 Daily routine
+1. Open **Shipping**: download the labels of new shipments (`label_created`), print them and pack.
+2. Check the dashboard card **Labels needing action**. Open each order, read the error, fix the cause (address, product weight, box) and click **Retry label purchase**.
+3. If a shipment shows **Needs review**, Shippo did not answer during the purchase: check the Shippo dashboard first. Only when no label exists, click **Checked: no label was bought**, then retry.
+
+### 7.3 Order page actions
+- **Refund via Stripe**: full (leave the amount empty) or partial, with an internal reason. Refunds are never automatic.
+- **Void label**: cancels an unused label (the carrier may refuse after pickup).
+- **Manual status**: for exceptional cases only. Cancelling restores stock but does not refund.
+- The page shows the label cost versus the shipping charged to the customer, the tracking events and the full history.
+
+### 7.4 Product weights
+Every product needs a **shipping weight** (per unit, packaging included); variants may override it. Products without weight show a **No weight** badge and cannot be ordered.
 
 ---
 
@@ -134,16 +138,11 @@ Access via **Promotions** (`/admin/promotions`).
 
 ---
 
-## 9. Store Settings & WhatsApp Destinations
+## 9. Store Settings
 
 Access via **Settings** (`/admin/settings`).
-- **Store Name & Contact**: Configure business legal name, support email, and physical operating address.
-- **General Store WhatsApp Contact**: Used for the store header and footer; it is separate from the order destinations.
-- **Order WhatsApp Destinations**:
-  - Set an international WhatsApp number and country code for **Dishes** and **African Market** separately.
-  - Use the number preview to confirm each `wa.me` destination. Numbers must normalize to 10–15 digits.
-  - Existing store numbers are copied into both destinations when the migration is applied, preserving the previous routing until you configure separate numbers.
-- Each order records the destination number used at checkout, so later settings changes do not alter its routing history.
+- **Store Name**: displayed across the storefront.
+- **Payment & shipping**: the card in Settings links to **Shipping → Settings** (`/admin/shipping/settings`): ship-from address, offered carriers, rate validity, label format, shipping boxes and the Stripe/Shippo connection test. Secret keys are never shown or edited in the dashboard.
 - **Default Currency & Language**: Configured for USD ($) with English primary and French secondary.
 - **Section Announcements**:
   - Configure separate announcement strips for **Dishes** and **African Market**; enable each independently.

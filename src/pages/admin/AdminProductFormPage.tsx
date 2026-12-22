@@ -50,6 +50,8 @@ export const AdminProductFormPage: React.FC = () => {
     track_inventory: false,
     is_in_stock: true,
     low_stock_threshold: 5,
+    weight: null,
+    weight_unit: 'lb',
     is_featured: false,
     is_published: true,
     images: [],
@@ -523,6 +525,48 @@ export const AdminProductFormPage: React.FC = () => {
             )}
           </div>
 
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label htmlFor="product-weight" className="block text-xs font-bold text-slate-700">
+              {isFrench ? 'Poids d’expédition (par unité, emballage inclus)' : 'Shipping weight (per unit, incl. packaging)'}
+            </label>
+            <div className="flex gap-2 max-w-xs">
+              <input
+                id="product-weight"
+                type="number"
+                min="0"
+                step="0.001"
+                value={formData.weight ?? ''}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    weight: e.target.value === '' ? null : parseFloat(e.target.value),
+                  }))
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+              />
+              <select
+                aria-label={isFrench ? 'Unité de poids' : 'Weight unit'}
+                value={formData.weight_unit ?? 'lb'}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, weight_unit: e.target.value as Product['weight_unit'] }))
+                }
+                className="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-white"
+              >
+                <option value="lb">lb</option>
+                <option value="oz">oz</option>
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+              </select>
+            </div>
+            {!(formData.weight && formData.weight > 0) && (
+              <p className="text-[11px] font-semibold text-amber-700">
+                {isFrench
+                  ? 'Sans poids, ce produit ne peut pas être commandé (les frais de livraison ne peuvent pas être calculés).'
+                  : 'Without a weight, this product cannot be ordered (shipping cannot be quoted).'}
+              </p>
+            )}
+          </div>
+
           <label className="flex items-start space-x-3 cursor-pointer pt-2 border-t border-slate-100">
             <input
               type="checkbox"
@@ -774,7 +818,7 @@ export const AdminProductFormPage: React.FC = () => {
                     {formData.variants.map((variant, index) => (
                       <div
                         key={variant.id}
-                        className="grid grid-cols-1 sm:grid-cols-[110px_1fr_1fr_80px_36px] gap-2 items-center p-3 rounded-xl bg-slate-50 border border-slate-200"
+                        className="grid grid-cols-1 sm:grid-cols-[110px_1fr_1fr_80px_80px_36px] gap-2 items-center p-3 rounded-xl bg-slate-50 border border-slate-200"
                       >
                         <input
                           type="text"
@@ -819,6 +863,20 @@ export const AdminProductFormPage: React.FC = () => {
                             {isFrench ? 'Statut global' : 'Global status'}
                           </span>
                         )}
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          value={variant.weight ?? ''}
+                          onChange={(e) =>
+                            updateVariant(index, {
+                              weight: e.target.value === '' ? null : parseFloat(e.target.value),
+                            })
+                          }
+                          placeholder={`${isFrench ? 'Poids' : 'Weight'} (${formData.weight_unit ?? 'lb'})`}
+                          title={isFrench ? 'Poids propre à la variante (vide = poids du produit)' : 'Variant weight (empty = product weight)'}
+                          className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                        />
                         <button
                           type="button"
                           onClick={() => handleRemoveVariant(variant.id)}

@@ -7,11 +7,10 @@ import {
   Menu, 
   X, 
   Download,
-  MessageCircle,
+  UserRound,
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { useStoreSettings } from '../../hooks/useStoreSettings';
-import { normalizeWhatsAppNumber } from '../../utils/currency';
+import { useAuth } from '../../context/AuthContext';
 import {
   AnnouncementSection,
   StoreAnnouncement,
@@ -34,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { totalItemsCount } = useCart();
-  const { settings } = useStoreSettings();
+  const { user } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
   const [isAppInstalled, setIsAppInstalled] = useState(false);
@@ -44,6 +43,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
   const [dismissedAnnouncement, setDismissedAnnouncement] = useState<string | null>(null);
 
   const currentLang = i18n.language.substring(0, 2);
+  const isFrench = currentLang === 'fr';
   const announcementSection: AnnouncementSection | undefined =
     location.pathname === '/cuisine'
       ? 'dish'
@@ -284,16 +284,18 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
                 </button>
               )}
 
-              {/* WhatsApp Quick Link */}
-              <a
-                href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber, settings.whatsappCountryCode)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden lg:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold border border-emerald-200 transition"
+              {/* Customer Account */}
+              <Link
+                to={user ? '/account' : '/account/login'}
+                className="relative p-2 sm:p-2.5 rounded-full bg-slate-100 hover:bg-orange-50 text-slate-800 hover:text-orange-600 transition"
+                title={user ? (isFrench ? 'Mon compte' : 'My account') : (isFrench ? 'Se connecter' : 'Sign in')}
+                aria-label={user ? (isFrench ? 'Mon compte' : 'My account') : (isFrench ? 'Se connecter' : 'Sign in')}
               >
-                <MessageCircle className="w-4 h-4 text-emerald-600" />
-                <span>WhatsApp</span>
-              </a>
+                <UserRound className="w-5 h-5" />
+                {user && (
+                  <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
+                )}
+              </Link>
 
               {/* Cart Button with Count Badge */}
               <button
@@ -378,6 +380,15 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart }) => {
               <span className="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full font-bold">
                 {totalItemsCount}
               </span>
+            </Link>
+
+            <Link
+              to={user ? '/account' : '/account/login'}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center justify-between px-3 py-2 text-base font-semibold text-slate-900 hover:bg-slate-50 rounded-lg"
+            >
+              <span>{user ? (isFrench ? 'Mon compte' : 'My account') : (isFrench ? 'Se connecter / Créer un compte' : 'Sign in / Create account')}</span>
+              <UserRound className="w-4 h-4 text-slate-500" />
             </Link>
 
             <div className="pt-2 border-t border-slate-100 flex justify-end">

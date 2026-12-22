@@ -15,6 +15,7 @@ import { formatCurrency } from '../../utils/currency';
 import { Order, OrderStatus } from '../../types/order';
 
 const STATUS_ORDER: OrderStatus[] = [
+  'pending_payment',
   'pending_confirmation',
   'confirmed',
   'processing',
@@ -24,6 +25,7 @@ const STATUS_ORDER: OrderStatus[] = [
 ];
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
+  pending_payment: 'bg-slate-400',
   pending_confirmation: 'bg-amber-500',
   confirmed: 'bg-sky-500',
   processing: 'bg-indigo-500',
@@ -54,14 +56,19 @@ export const AdminAnalyticsPage: React.FC = () => {
   }, []);
 
   const metrics = useMemo(() => {
-    const valid = orders.filter((o) => o && o.status !== 'cancelled');
+    // Revenue only counts orders actually paid through Stripe.
+    const valid = orders.filter(
+      (o) => o && (o.payment_status === 'paid' || o.payment_status === 'partially_refunded')
+    );
     const revenue = valid.reduce((sum, o) => sum + (Number(o.estimated_total_cents) || 0), 0);
     const units = valid.reduce(
       (sum, o) => sum + (o.items || []).reduce((itemSum, it) => itemSum + (Number(it.quantity) || 0), 0),
       0
     );
     const average = valid.length > 0 ? Math.round(revenue / valid.length) : 0;
-    const pending = orders.filter((o) => o && o.status === 'pending_confirmation').length;
+    const pending = orders.filter(
+      (o) => o && (o.status === 'pending_payment' || o.status === 'pending_confirmation')
+    ).length;
 
     const byStatus = STATUS_ORDER.reduce<Record<OrderStatus, number>>((acc, status) => {
       acc[status] = orders.filter((o) => o && o.status === status).length;
@@ -273,8 +280,8 @@ export const AdminAnalyticsPage: React.FC = () => {
 
           <p className="text-[11px] text-slate-400 leading-relaxed">
             {isFrench
-              ? 'Les montants affichés sont des estimations hors taxes et hors frais de livraison, confirmées manuellement via WhatsApp. Aucun paiement en ligne n’est traité par A Côté.'
-              : 'Displayed amounts are estimates excluding taxes and shipping, confirmed manually via WhatsApp. A Côté does not process any online payment.'}
+              ? 'Le chiffre d’affaires ne compte que les commandes payées via Stripe (produits, livraison et taxes inclus, avant remboursements partiels).'
+              : 'Revenue only counts orders paid through Stripe (products, shipping and tax included, before partial refunds).'}
           </p>
         </div>
       )}

@@ -50,12 +50,12 @@ export const ReturnsPage: React.FC = () => {
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-slate-900">
-              {isFrench ? '3. Procédure via WhatsApp' : '3. Return Initiation via WhatsApp'}
+              {isFrench ? '3. Demande de Retour' : '3. Starting a Return'}
             </h2>
             <p>
               {isFrench
-                ? 'Pour initier un retour, contactez simplement notre service client sur WhatsApp avec votre numéro de commande (#NINI-XXXXXX) et une photo de l’article.'
-                : 'To initiate a return, simply text our team on WhatsApp with your order number (#NINI-XXXXXX) and a brief photo of the package. We will provide return shipping instructions.'}
+                ? 'Pour initier un retour, contactez notre service client par email en indiquant votre numéro de commande (#NINI-XXXXXX) et une photo de l’article. Nous vous communiquerons les instructions de renvoi.'
+                : 'To start a return, email our customer service with your order number (#NINI-XXXXXX) and a photo of the item. We will send you return shipping instructions.'}
             </p>
           </section>
 
@@ -65,8 +65,8 @@ export const ReturnsPage: React.FC = () => {
             </h2>
             <p>
               {isFrench
-                ? 'Étant donné l’absence de passerelle de paiement en ligne, les règlements de retours sont convenus directement entre l’administrateur et le client sous forme d’avoir commercial ou de modalité convenue.'
-                : 'As transactions are coordinated directly without third-party online processors, resolutions are processed via store credit or mutually agreed arrangements upon item inspection.'}
+                ? 'Après réception et vérification de l’article, le remboursement est effectué sur le moyen de paiement utilisé lors de la commande, via Stripe. Le délai d’apparition sur votre relevé dépend de votre banque (généralement 5 à 10 jours ouvrés).'
+                : 'Once the item is received and inspected, the refund is issued to the original payment method through Stripe. It usually appears on your statement within 5 to 10 business days, depending on your bank.'}
             </p>
           </section>
         </div>

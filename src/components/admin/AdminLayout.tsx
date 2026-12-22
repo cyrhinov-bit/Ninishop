@@ -18,6 +18,7 @@ import {
   BarChart3,
   Menu,
   X,
+  Truck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -44,6 +45,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const navItems = [
     { label: t('admin.dashboard'), path: '/admin', icon: LayoutDashboard },
     { label: t('admin.orders'), path: '/admin/orders', icon: ShoppingBag },
+    { label: isFrench ? 'Expéditions' : 'Shipping', path: '/admin/shipping', icon: Truck },
     { label: isFrench ? 'Gestion de Contenu' : 'Content Overview', path: '/admin/content', icon: FileText },
     { label: t('admin.products'), path: '/admin/products', icon: Layers },
     { label: t('admin.categories'), path: '/admin/categories', icon: FolderTree },
